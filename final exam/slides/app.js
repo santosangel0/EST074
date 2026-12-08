@@ -11,6 +11,18 @@
     document.head.appendChild(s);
   });
 
+  /* tempo planejado (acumulado) por slide, vindo da transcrição */
+  const PLAN = (window.DECK_NOTES || []).map(n => { const [m, x] = String(n.acc).split(":").map(Number); return (m * 60 + x) * 1000; });
+  const TOTAL = PLAN.length ? PLAN[PLAN.length - 1] : 16 * 60000;
+  const mmss = ms => { const t = Math.floor(Math.max(0, ms) / 1000); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  function paceOf(e, i, active) {      // ritmo contra a janela planejada do slide atual
+    if (!active || i < 0 || !PLAN.length) return { k: "", txt: "" };
+    const lo = i > 0 ? PLAN[i - 1] : 0, hi = PLAN[i];
+    if (e > hi) return { k: "late", txt: "atrasado +" + mmss(e - hi) };
+    if (e < lo) return { k: "early", txt: "adiantado −" + mmss(lo - e) };
+    return { k: "ok", txt: "no ritmo" };
+  }
+
   if (REMOTE_ID) { startRemote(REMOTE_ID); return; }
 
   /* ---------------- palco ---------------- */
@@ -59,6 +71,7 @@
     document.getElementById("b-prev").disabled = i === 0;
     document.getElementById("b-next").disabled = i === N - 1;
     if (location.hash !== "#" + (i + 1)) history.replaceState(null, "", "#" + (i + 1));
+    renderHud();
     broadcast();
   }
 
@@ -152,6 +165,36 @@
     }).catch(() => {});
   }
 
+  /* ---------------- cronômetro de missão ---------------- */
+  const TKEY = "est074-timer";
+  let tm = { base: 0, start: null };     // start = Date.now() enquanto corre; sobrevive a recarregar
+  try { const v = JSON.parse(localStorage.getItem(TKEY)); if (v && typeof v.base === "number") tm = v; } catch (e) {}
+  const running = () => tm.start != null;
+  const elapsed = () => tm.base + (running() ? Date.now() - tm.start : 0);
+  const hud = document.getElementById("hud"), hudT = document.getElementById("hud-t"),
+        hudState = document.getElementById("hud-state"), hudPace = document.getElementById("hud-pace");
+  const segs = PLAN.map((hi, k) => {
+    const d = document.createElement("div"); d.className = "sg";
+    d.style.flexGrow = (hi - (k ? PLAN[k - 1] : 0)) / 1000; d.appendChild(document.createElement("i"));
+    document.getElementById("hud-seg").appendChild(d); return d;
+  });
+  function renderHud() {
+    const e = elapsed(), run = running(), active = run || e > 0, over = e > TOTAL, i = Math.max(cur, 0);
+    hud.className = (run ? "run" : active ? "pause" : "idle") + (over ? " over" : "");
+    hudT.textContent = mmss(e);
+    hudState.textContent = over ? "tempo esgotado" : run ? "em curso" : active ? "pausado" : "em espera";
+    const p = paceOf(e, i, active); hudPace.textContent = p.txt; hudPace.className = "hud-pace " + p.k;
+    segs.forEach((g, k) => {
+      const lo = k ? PLAN[k - 1] : 0, hi = PLAN[k];
+      g.firstChild.style.width = Math.max(0, Math.min(1, (e - lo) / (hi - lo))) * 100 + "%";
+      g.classList.toggle("cur", k === i);
+    });
+  }
+  function timerSet(next) { tm = next; localStorage.setItem(TKEY, JSON.stringify(tm)); renderHud(); broadcast(); }
+  const timerToggle = () => timerSet(running() ? { base: elapsed(), start: null } : { base: tm.base, start: Date.now() });
+  const timerReset = () => timerSet({ base: 0, start: null });
+  setInterval(renderHud, 250); renderHud();
+
   /* ---------------- navegação ---------------- */
   const base = () => pending != null ? pending : (transitioning ? target : cur);
   const next = () => go(base() + 1, 1);
@@ -163,6 +206,7 @@
     else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
     else if (e.key === "Home") go(0); else if (e.key === "End") go(N - 1);
     else if (e.key === "f" || e.key === "F") toggleFull();
+    else if (e.key === "t" || e.key === "T") { if (e.shiftKey) timerReset(); else timerToggle(); }
   });
   stage.addEventListener("click", e => { if (!e.target.closest("button")) next(); });
   document.getElementById("b-next").addEventListener("click", e => { e.stopPropagation(); next(); });
@@ -174,7 +218,7 @@
   /* ---------------- controle remoto (apresentador) ---------------- */
   let peer = null; const conns = new Set();
   const dot = document.getElementById("link-dot");
-  function broadcast() { conns.forEach(c => { if (c.open) c.send({ type: "state", i: cur, n: N }); }); }
+  function broadcast() { const msg = { type: "state", i: cur, n: N, t: { e: elapsed(), run: running() } }; conns.forEach(c => { if (c.open) c.send(msg); }); }
   function closeQR() { document.getElementById("qrbox").classList.remove("show"); }
   document.getElementById("qrbox").addEventListener("click", e => { if (e.target.id === "qrbox") closeQR(); });
   document.getElementById("b-remote").addEventListener("click", async e => {
@@ -196,7 +240,7 @@
       });
       peer.on("connection", c => {
         c.on("open", () => { conns.add(c); dot.classList.add("on"); dot.title = "Celular conectado"; st.textContent = "Celular conectado"; broadcast(); });
-        c.on("data", m => { if (!m) return; if (m.cmd === "next") next(); else if (m.cmd === "prev") prev(); else if (m.cmd === "goto") go(m.i); else if (m.cmd === "hello") broadcast(); });
+        c.on("data", m => { if (!m) return; if (m.cmd === "next") next(); else if (m.cmd === "prev") prev(); else if (m.cmd === "goto") go(m.i); else if (m.cmd === "timer-toggle") timerToggle(); else if (m.cmd === "timer-reset") timerReset(); else if (m.cmd === "hello") broadcast(); });
         c.on("close", () => { conns.delete(c); if (!conns.size) { dot.classList.remove("on"); dot.title = "Celular desconectado"; } });
       });
       peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
@@ -216,7 +260,7 @@
     document.body.classList.add("remote");
     const notes = window.DECK_NOTES || [];
     const $ = s => document.getElementById(s);
-    let conn = null, state = { i: -1, n: 12 };
+    let conn = null, state = { i: -1, n: 12 }, tstate = { e: 0, run: false, at: Date.now() };
     const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
     function render() {
       const i = state.i;
@@ -226,6 +270,22 @@
       $("r-notes").innerHTML = nt ? esc(nt.text).replace(/\[([^\]]+)\]/g, '<span class="cue">[$1]</span>') : "";
     }
     const send = cmd => { if (conn && conn.open) { conn.send({ cmd }); if (navigator.vibrate) navigator.vibrate(15); } };
+    function renderTimer() {
+      const e = tstate.e + (tstate.run ? Date.now() - tstate.at : 0), active = tstate.run || e > 0;
+      $("r-t").textContent = mmss(e);
+      $("r-t").parentNode.className = "rtimer " + (e > TOTAL ? "over" : tstate.run ? "run" : active ? "pause" : "idle");
+      const p = paceOf(e, state.i, active); $("r-pace").textContent = p.txt; $("r-pace").className = "rpace " + p.k;
+      const b = $("r-tgo"); b.textContent = tstate.run ? "❚❚ Pausar tempo" : active ? "▶ Retomar tempo" : "▶ Iniciar tempo"; b.classList.toggle("on", tstate.run);
+    }
+    setInterval(renderTimer, 250);
+    $("r-tgo").addEventListener("click", () => send("timer-toggle"));
+    let armed = null;                                   // zerar pede um segundo toque
+    $("r-trst").addEventListener("click", () => {
+      const b = $("r-trst");
+      if (armed) { clearTimeout(armed); armed = null; b.classList.remove("arm"); b.textContent = "Zerar"; send("timer-reset"); return; }
+      b.classList.add("arm"); b.textContent = "Confirmar?";
+      armed = setTimeout(() => { armed = null; b.classList.remove("arm"); b.textContent = "Zerar"; }, 3000);
+    });
     $("r-next").addEventListener("click", () => send("next"));
     $("r-prev").addEventListener("click", () => send("prev"));
     loadScript(CDN.peer).then(() => {
@@ -234,7 +294,7 @@
         $("r-status").textContent = "Conectando ao apresentador…";
         conn = p.connect(id, { reliable: true });
         conn.on("open", () => { $("r-status").textContent = "Conectado"; conn.send({ cmd: "hello" }); });
-        conn.on("data", m => { if (m && m.type === "state") { state = m; render(); } });
+        conn.on("data", m => { if (m && m.type === "state") { state = m; if (m.t) tstate = { e: m.t.e, run: m.t.run, at: Date.now() }; render(); renderTimer(); } });
         conn.on("close", () => { $("r-status").textContent = "Desconectado — tentando novamente…"; setTimeout(connect, 2500); });
       }
       p.on("open", connect);

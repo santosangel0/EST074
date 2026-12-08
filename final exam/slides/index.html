@@ -98,7 +98,7 @@
           <svg id="c-vif1" width="1000" height="560" role="img" aria-label="Barras dos 13 VIFs do modelo completo"></svg>
         </div>
         <div class="s4-eig panel" data-e="fade">
-          <p class="label">Decomposição espectral de <b>X</b><sup>*⊤</sup><b>X</b><sup>*</sup> <span style="text-transform:none;letter-spacing:0">(visto nessa disciplina)</span></p>
+          <p class="label">Decomposição espectral de <b>X</b><sup>*⊤</sup><b>X</b><sup>*</sup></p>
           <p class="s4-lam"><span class="gk">λ</span><sub>max</sub> = 3,1273 · <span class="gk">λ</span><sub>13</sub> = 0,0193 · <span class="gk">κ</span> = 162,04</p>
           <p class="muted s4-small">100 &lt; <span class="gk">κ</span> &lt; 1.000: multicolinearidade moderada</p>
           <p class="label" style="margin-top:20px">Autovetor de <span class="gk" style="text-transform:none">λ</span><sub>13</sub></p>
@@ -114,7 +114,7 @@
     <div class="stagetag"><span class="bar"></span>Estágio 2 · Correção<span class="q">Quesito 1b</span></div>
     <h1 class="title" data-e="wipe">Reespecificação sem <i>Length</i> zera VIFs &gt; 5 e mantém inferência não viesada</h1>
     <div class="content s4">
-      <p class="strip panel s4-strip" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Estratégia adotada (visto nessa disciplina)</span> reespecificação por eliminação do regressor redundante <code>Length</code> (<i>p</i> = 14 → 13, <i>n</i> − <i>p</i> = 16 g.l.)</p>
+      <p class="strip panel s4-strip" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Estratégia adotada</span> reespecificação por eliminação do regressor redundante <code>Length</code> (<i>p</i> = 14 → 13, <i>n</i> − <i>p</i> = 16 g.l.)</p>
       <div class="s4-row">
         <div class="s4-vif">
           <p class="label" data-e="fade">12 VIFs remanescentes · mesma escala · corte em VIF = 5</p>
@@ -136,7 +136,7 @@
     <h1 class="title" data-e="wipe">Significância global na ANOVA (<i>F</i><sub>c</sub> = 203,52), mas efeito parcial restrito a <i>Views</i> e <i>Comments</i></h1>
     <div class="content s6">
       <div class="panel s6-anova" data-e="fade">
-        <p class="label">Teste <i>F</i> global exato da ANOVA (MNL, <span class="gk" style="text-transform:none">α</span> = 5%, visto nessa disciplina)</p>
+        <p class="label">Teste <i>F</i> global exato da ANOVA (MNL, <span class="gk" style="text-transform:none">α</span> = 5%)</p>
         <p class="s6-h"><i>H</i><sub>0</sub>: <span class="gk">β</span><sub>2</sub> = … = <span class="gk">β</span><sub>14</sub> = 0 &nbsp;|&nbsp; <i>F</i><sub>c</sub> = 203,52 &gt; <i>F</i>(0,95; 13, 15) = 2,4481 (<i>p</i> = 2,04 × 10<sup>−14</sup> &lt; 0,05) → <span class="verdict rej">rejeito H<sub>0</sub></span></p>
       </div>
       <div class="s6-row">
@@ -166,7 +166,7 @@
     <div class="stagetag"><span class="bar"></span>Estágio 3 · Seleção<span class="q">Quesito 1c</span></div>
     <h1 class="title" data-e="wipe">Seleção <i>backward</i> converge a <i>Views + Comments</i> (<i>p</i> = 3), validada pelo teste <i>F</i> parcial conjunto</h1>
     <div class="content s7">
-      <p class="label" data-e="fade">Trilha das 7 remoções sequenciais (<span class="gk" style="text-transform:none">α</span> = 5%, visto nessa disciplina)</p>
+      <p class="label" data-e="fade">Trilha das 7 remoções sequenciais (<span class="gk" style="text-transform:none">α</span> = 5%)</p>
       <div class="s7-trail">
         <div class="chip" data-e="chip"><b>1. Pandemic</b><span><i>p</i> = 0,9128</span></div>
         <div class="chip" data-e="chip"><b>2. Category</b><span><i>p</i> = 0,5291</span></div>
@@ -178,7 +178,7 @@
         <div class="s7-arrow" data-e="fade">⟹</div>
         <div class="s7-final" data-e="henshin"><p class="label gold">Ficam</p><p class="s7-vc metal">Views e Comments</p><p class="muted">(<i>p</i> &lt; 0,0001)</p></div>
       </div>
-      <p class="label" data-e="fade" style="margin-top:28px">Comparação de critérios (visto nessa disciplina)</p>
+      <p class="label" data-e="fade" style="margin-top:28px">Comparação de critérios</p>
       <table class="t s7-tab" data-e="fade">
         <thead><tr><th>Modelo</th><th><i>p</i> (g.l.)</th><th>QMRes</th><th><i>R</i><sup>2</sup><sub>Aj</sub></th><th><i>C</i><sub>p</sub></th><th>AIC</th><th>BIC</th><th>PRESS</th><th>VIF</th></tr></thead>
         <tbody>
@@ -187,7 +187,7 @@
         </tbody>
       </table>
       <div class="panel s7-f" data-e="fade">
-        <p class="label">Teste <i>F</i> parcial conjunto exato (visto nessa disciplina)</p>
+        <p class="label">Teste <i>F</i> parcial conjunto exato</p>
         <p><i>H</i><sub>0</sub>: <b><span class="gk">β</span></b><sub>excluídos</sub> = <b>0</b><sub>11</sub> &nbsp;|&nbsp; SQ Extra = 31,0978 (<i>q</i> = 11 g.l.) &nbsp;|&nbsp; <i>F</i><sub>c</sub> = 1,5034 &lt; <i>F</i>(0,95; 11, 15) = 2,5068 (<i>p</i> = 0,2277 &gt; 0,05) → <span class="verdict nrej">não rejeito H<sub>0</sub></span></p>
       </div>
     </div>
@@ -208,7 +208,7 @@
     <div class="stagetag"><span class="bar"></span>Estágio 4 · Influência<span class="q">Quesito 1d</span></div>
     <h1 class="title" data-e="wipe"><code class="tcode">#3 RX</code> e <code class="tcode">#5 Jaspion</code> têm alta alavancagem com Covratio &gt; 1 e são mantidos com estimativas estáveis</h1>
     <div class="content s9">
-      <p class="label" data-e="fade">Tabela 1 — Observações fora dos pontos de corte (visto nessa disciplina; <i>n</i> = 29, <i>p</i> = 3)</p>
+      <p class="label" data-e="fade">Tabela 1 — Observações fora dos pontos de corte (<i>n</i> = 29, <i>p</i> = 3)</p>
       <table class="t s9-t1" data-e="fade">
         <thead>
           <tr><th>Observação</th><th><i>h</i><sub>ℓℓ</sub></th><th><i>D</i><sub>ℓ</sub></th><th>Dfb<sub>Views</sub></th><th>Dfb<sub>Comm</sub></th><th>Dffits</th><th>Covratio</th></tr>
@@ -220,7 +220,7 @@
           <tr data-e="fade"><td><code>#15 Jiraiya</code></td><td class="n">0,042</td><td class="n">0,109</td><td class="n">0,258</td><td class="n">−0,087</td><td class="n alert">0,664</td><td class="n alert">0,428 &lt; 1</td></tr>
         </tbody>
       </table>
-      <p class="s9-rule panel" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Regra de conduta (visto nessa disciplina)</span> manter todas as 29 observações (sem erro de mensuração; pertencem à população).</p>
+      <p class="s9-rule panel" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Regra de conduta</span> manter todas as 29 observações (sem erro de mensuração; pertencem à população).</p>
       <p class="label" data-e="fade">Tabela 2 — Análise de sensibilidade (<code style="text-transform:none;letter-spacing:0">Likes ~ Views + Comments</code>)</p>
       <table class="t s9-t2" data-e="fade">
         <thead><tr><th>Amostra</th><th><span class="gk">β̂</span><sub>Views</sub></th><th><i>p</i></th><th><span class="gk">β̂</span><sub>Comments</sub></th><th><i>p</i></th></tr></thead>
@@ -238,7 +238,7 @@
     <div class="stagetag"><span class="bar"></span>Estágio 4 · Transformação<span class="q">Quesito 1d</span></div>
     <h1 class="title" data-e="wipe">Perfil Box-Cox (<span class="gk">λ̂</span> = 1,109) próximo de <span class="gk">λ</span> = 1: manutenção da escala original de <i>Likes</i></h1>
     <div class="content s10">
-      <p class="label" data-e="fade">Curva do perfil de log-verossimilhança Box-Cox (visto nessa disciplina; viável pois <i>Y</i><sub>ℓ</sub> &gt; 0) · <span class="gk gold" style="text-transform:none">λ̂</span> <span class="gold">= 1,109 | IC 95% aproximado: [1,010; 1,197]</span></p>
+      <p class="label" data-e="fade">Curva do perfil de log-verossimilhança Box-Cox (viável pois <i>Y</i><sub>ℓ</sub> &gt; 0) · <span class="gk gold" style="text-transform:none">λ̂</span> <span class="gold">= 1,109 | IC 95% aproximado: [1,010; 1,197]</span></p>
       <div class="s10-row">
         <svg id="c-bc" width="1060" height="440" role="img" aria-label="Perfil de log-verossimilhança Box-Cox com marcos em lambda 0, 0,5 e 1"></svg>
         <div class="s10-zoom panel" data-e="fade">
@@ -253,7 +253,7 @@
           <tr><td>Box-Cox (<i>Y</i><sup>*</sup> com <span class="gk">λ̂</span> = 1,109)</td><td class="n">0,9914</td><td class="n">2,522</td><td class="n">2,930</td><td class="n">0,934</td><td class="n">8,40 <span class="muted">(<i>D</i><sub>ℓ</sub> &gt; 1 persiste)</span></td></tr>
         </tbody>
       </table>
-      <p class="s10-dec" data-e="fade"><span class="verdict rej">Decisão:</span> manter <i>Y</i> = Likes (<span class="gk">λ</span> = 1, sem transformação, conforme visto nessa disciplina).</p>
+      <p class="s10-dec" data-e="fade"><span class="verdict rej">Decisão:</span> manter <i>Y</i> = Likes (<span class="gk">λ</span> = 1, sem transformação).</p>
     </div>
   </section>
 
@@ -264,14 +264,14 @@
     <div class="content s11">
       <div class="s11-top">
         <div class="s11-eq" data-e="wipe">
-          <p class="label">Equação estimada (EMQ, visto nessa disciplina)</p>
+          <p class="label">Equação estimada (EMQ)</p>
           <p class="eq"><span class="hatw">Likes</span><sub>ℓ</sub> = 1,6035 + 0,00001375 <span class="cv">Views</span><sub>ℓ</sub> + 0,004892 <span class="cc">Comments</span><sub>ℓ</sub></p>
         </div>
         <div class="s11-plot" data-e="fade">
           <svg id="c-op" width="600" height="300" role="img" aria-label="Observado versus predito com reta y igual a x"></svg>
         </div>
       </div>
-      <p class="label" data-e="fade">Inferência exata via <i>t</i>(26) (<i>t</i><sub>0,975; 26</sub> = 2,0555, <span class="gk" style="text-transform:none">α</span> = 5%; visto nessa disciplina)</p>
+      <p class="label" data-e="fade">Inferência exata via <i>t</i>(26) (<i>t</i><sub>0,975; 26</sub> = 2,0555, <span class="gk" style="text-transform:none">α</span> = 5%)</p>
       <table class="t s11-tab" data-e="fade">
         <thead><tr><th>Parâmetro</th><th>Estimativa</th><th>EP</th><th><i>t</i><sub>c</sub></th><th><i>p</i></th><th>IC<sub>95%</sub></th><th>Decisão</th><th class="prat">Escala prática</th></tr></thead>
         <tbody>
@@ -289,7 +289,7 @@
     <h1 class="title" data-e="wipe">De 22 colunas a <i>Views + Comments</i> (<i>p</i> = 3): validação substantiva e fronteiras de leitura em <i>n</i> = 29</h1>
     <div class="content s12">
       <div class="s12-col" data-e="fade">
-        <p class="label gold">Bloco 1 — Parcimônia e validação substantiva (visto nessa disciplina)</p>
+        <p class="label gold">Bloco 1 — Parcimônia e validação substantiva</p>
         <p class="s12-traj"><b>Trajetória dimensional:</b> <code>22 colunas</code> → <code>10 preditoras</code> (<i>p</i> = 14, 15 g.l.) → <code>Sem Length</code> (<i>p</i> = 13, 16 g.l.) → <b class="metal s12-final">Views + Comments</b> (<i>p</i> = 3, 26 g.l. residuais; VIF = 1,83 ≤ 5; <span class="gk">κ</span> = 5,11 &lt; 100)</p>
         <ol class="s12-list">
           <li><b>Sinais:</b> positivos em <i>Views</i> e <i>Comments</i>, coerentes com alcance e engajamento ativo (sem inversão de sinal)</li>
@@ -300,15 +300,22 @@
       </div>
       <div class="s12-col s12-right" data-e="fade">
         <p class="label">Bloco 2 — Fronteiras formais de leitura em <i>n</i> = 29</p>
-        <div class="s12-b"><p class="s12-k">Composição amostral <span class="muted">(visto nessa disciplina)</span></p><p>manutenção obrigatória de <code>#3 RX</code> e <code>#5 Jaspion</code> (observações legítimas da população com Covratio &gt; 1)</p></div>
-        <div class="s12-b"><p class="s12-k">Domínio observado <span class="muted">(visto nessa disciplina)</span></p><p>validade restrita à região amostral (Views ∈ [29.358; 3.029.958], Comments ∈ [148; 7.165]), sem extrapolação literal de <span class="gk">β̂</span><sub>1</sub> em (0, 0)</p></div>
-        <div class="s12-b"><p class="s12-k">Delineamento observacional <span class="muted">(visto nessa disciplina)</span></p><p>interpretação estritamente associativa mantendo a outra variável fixa, sem afirmação de causalidade</p></div>
+        <div class="s12-b"><p class="s12-k">Composição amostral</p><p>manutenção obrigatória de <code>#3 RX</code> e <code>#5 Jaspion</code> (observações legítimas da população com Covratio &gt; 1)</p></div>
+        <div class="s12-b"><p class="s12-k">Domínio observado</p><p>validade restrita à região amostral (Views ∈ [29.358; 3.029.958], Comments ∈ [148; 7.165]), sem extrapolação literal de <span class="gk">β̂</span><sub>1</sub> em (0, 0)</p></div>
+        <div class="s12-b"><p class="s12-k">Delineamento observacional</p><p>interpretação estritamente associativa mantendo a outra variável fixa, sem afirmação de causalidade</p></div>
       </div>
     </div>
   </section>
 
   <div class="foot" id="foot">EST074 · Exam 04 · <i style="text-transform:none">Likes</i> nos videoclipes tokusatsu de Ricardo Cruz</div>
   <div class="num" id="num" aria-live="polite"><b>01</b> / 12</div>
+  <div id="hud" class="idle" aria-hidden="true">
+    <span class="hud-t" id="hud-t">00:00</span>
+    <div class="hud-col">
+      <div class="hud-head"><span class="hud-dot"></span><span class="hud-lab">Cronômetro</span><span class="hud-state" id="hud-state">em espera</span><span class="hud-pace" id="hud-pace"></span></div>
+      <div class="hud-row"><span class="hud-tot">/ 16:00</span><div class="hud-seg" id="hud-seg"></div></div>
+    </div>
+  </div>
   <div id="flash"></div>
   <div id="sweep"><div class="band"></div></div>
 </div></div>
@@ -334,7 +341,11 @@
 <main id="remote" aria-label="Controle remoto">
   <div class="rtop"><span class="rnum" id="r-num">—</span><span class="rmeta" id="r-meta"></span></div>
   <div class="rstatus" id="r-status">Conectando ao apresentador…</div>
-  <div class="rnav"><button class="rbtn" id="r-prev">◀ Voltar</button><button class="rbtn next" id="r-next">Avançar ▶</button></div>
+  <div class="rdock">
+    <div class="rtimer"><span class="rclock" id="r-t">00:00</span><span class="rtot">/ 16:00</span><span class="rpace" id="r-pace"></span></div>
+    <div class="rtbtns"><button class="rbtn tgo" id="r-tgo">▶ Iniciar tempo</button><button class="rbtn trst" id="r-trst">Zerar</button></div>
+    <div class="rnav"><button class="rbtn" id="r-prev">◀ Voltar</button><button class="rbtn next" id="r-next">Avançar ▶</button></div>
+  </div>
   <div class="rnotes" id="r-notes"></div>
 </main>
 

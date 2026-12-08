@@ -172,13 +172,53 @@ body.remote #viewport, body.remote #ctrl { display: none; }
 #remote .rnum { font-size: 34px; font-weight: 700; color: var(--gold); letter-spacing: .06em; }
 #remote .rmeta { font-size: 14px; color: var(--muted); letter-spacing: .06em; }
 #remote .rstatus { font-family: var(--f-title); font-size: 14px; color: var(--muted); }
-#remote .rnav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; position: sticky; top: 0; background: var(--bg); padding: 6px 0; }
+#remote .rdock { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0 10px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--line); }
+#remote .rnav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+#remote .rtimer { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-family: var(--f-title); }
+#remote .rclock { font-size: 40px; font-weight: 700; color: var(--gold); letter-spacing: .04em; line-height: 1; }
+#remote .rtot { font-size: 16px; color: var(--muted); }
+#remote .rpace { margin-left: auto; align-self: center; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border: 1px solid currentColor; }
+#remote .rpace:empty { display: none; }
+#remote .rtimer.idle .rclock { color: #5d5a54; }
+#remote .rtimer.pause .rclock { animation: hudblink 1s steps(2) infinite; }
+#remote .rtimer.over .rclock { color: var(--red); }
+#remote .rtbtns { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+#remote .rbtn.tgo { font-size: 19px; min-height: 58px; border-color: var(--gold); color: var(--gold); }
+#remote .rbtn.tgo.on { background: var(--gold); color: #0B0B0D; }
+#remote .rbtn.trst { font-size: 16px; min-height: 58px; color: var(--muted); }
+#remote .rbtn.trst.arm { border-color: var(--red); color: var(--red); }
+.ok { color: var(--muted); } .early { color: var(--gold); } .late { color: var(--red); }
 #remote .rbtn { font-size: 22px; min-height: 76px; }
 #remote .rbtn.next { background: #2a2210; border-color: var(--gold); color: var(--gold); }
 #remote .rnotes { font-size: 17px; line-height: 1.55; white-space: pre-wrap; color: var(--text); }
 #remote .rnotes .cue { color: var(--gold); font-style: italic; }
 
-@media (prefers-reduced-motion: reduce) { #sweep .band { display: none; } }
+/* ---------- cronômetro (HUD do painel) ---------- */
+#hud { position: absolute; right: 236px; bottom: 34px; z-index: 3; display: flex; align-items: center; gap: 16px; font-family: var(--f-title); pointer-events: none; }
+.hud-head { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1; white-space: nowrap; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+.hud-dot { width: 9px; height: 9px; border-radius: 50%; background: #3a3a42; }
+#hud.run .hud-dot { background: var(--gold); box-shadow: 0 0 10px 2px rgba(226,179,60,.6); animation: hudpulse 1.2s ease-in-out infinite; }
+#hud.over .hud-dot { background: var(--red); box-shadow: 0 0 10px 2px rgba(224,65,58,.6); }
+.hud-state { color: var(--text); }
+#hud.idle .hud-state { color: var(--muted); }
+.hud-pace { margin-left: auto; padding: 3px 8px; border: 1px solid currentColor; }
+.hud-pace:empty { display: none; }
+.hud-col { display: flex; flex-direction: column; gap: 8px; width: 470px; }
+.hud-row { display: flex; align-items: center; gap: 12px; }
+.hud-t { font-size: 48px; text-align: right; font-weight: 700; color: var(--gold); letter-spacing: .04em; line-height: 1; min-width: 136px; font-variant-numeric: tabular-nums; }
+#hud.idle .hud-t { color: #5d5a54; }
+#hud.pause .hud-t { animation: hudblink 1s steps(2) infinite; }
+#hud.over .hud-t { color: var(--red); text-shadow: 0 0 18px rgba(224,65,58,.45); }
+.hud-tot { font-size: 17px; line-height: 1; color: var(--muted); letter-spacing: .08em; white-space: nowrap; }
+.hud-seg { display: flex; gap: 3px; width: 300px; height: 14px; }
+.hud-seg .sg { position: relative; background: #18181c; border: 1px solid #2f2f36; overflow: hidden; }
+.hud-seg .sg i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--gold); }
+.hud-seg .sg.cur { border-color: var(--gold); box-shadow: 0 0 8px rgba(226,179,60,.45); }
+#hud.over .hud-seg .sg i { background: var(--red); }
+@keyframes hudpulse { 50% { opacity: .35; } }
+@keyframes hudblink { 50% { opacity: .25; } }
+
+@media (prefers-reduced-motion: reduce) { #sweep .band { display: none; } #hud .hud-dot, #hud .hud-t, #remote .rclock { animation: none !important; } }
 
 /* ================= composição por slide ================= */
 p { margin: 0; }
