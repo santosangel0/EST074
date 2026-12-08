@@ -1,0 +1,356 @@
+---
+title: "Etapa 3 — Significância Estatística e Seleção do Modelo Reduzido (Quesito 1c)"
+subtitle: "EST074 — Análise de Regressão | Variável Resposta: Likes"
+author: "Relatório Base para o Artigo — Exam 04"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.align = "center", fig.width = 9, fig.height = 5.2, dpi = 120
+)
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(knitr)
+
+fmt_br <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits, big.mark = ".", decimal.mark = ",")
+}
+
+fmt_coef <- function(x) {
+  ifelse(
+    abs(x) < 1e-3 & x != 0,
+    gsub("\\.", ",", formatC(x, format = "e", digits = 3)),
+    fmt_br(x, 4)
+  )
+}
+
+fmt_p <- function(p) {
+  ifelse(p < 0.0001, gsub("\\.", ",", formatC(p, format = "e", digits = 2)), fmt_br(p, 4))
+}
+
+dados <- as.data.frame(read_excel("2026_Ricardocruz.xlsx", sheet = "Data"))
+dados$Studio    <- factor(dados$Studio, levels = c("No", "Yes"))
+dados$Pandemic  <- factor(dados$Pandemic, levels = c("No", "Yes"))
+dados$Category  <- relevel(factor(dados$Category), ref = "Metal hero")
+dados$Broadcast <- relevel(factor(dados$Broadcast), ref = "Rede Manchete")
+
+n <- nrow(dados)
+SQT <- sum((dados$Likes - mean(dados$Likes))^2)
+
+m_full <- lm(
+  Likes ~ Lifetime + Length + Views + Comments + Singers + Year +
+    Studio + Pandemic + Category + Broadcast,
+  data = dados
+)
+s_full <- summary(m_full)
+p_full <- length(coef(m_full))
+sqres_full <- sum(resid(m_full)^2)
+sqreg_full <- SQT - sqres_full
+qmreg_full <- sqreg_full / (p_full - 1)
+qmres_full <- sqres_full / (n - p_full)
+F_glob <- qmreg_full / qmres_full
+F_crit_glob <- qf(0.95, p_full - 1, n - p_full)
+p_glob <- pf(F_glob, p_full - 1, n - p_full, lower.tail = FALSE)
+t_crit_full <- qt(0.975, n - p_full)
+```
+
+# Avaliação de Significância no Modelo Completo ($\alpha = 5\%$)
+
+Para realizar testes de hipóteses **exatos** em amostra de tamanho $n = 29$, adota-se o **Modelo de Regressão Normal Linear (MNL)**, acrescentando às suposições básicas a normalidade dos erros $\boldsymbol{\varepsilon} \sim \mathcal{N}_n(\mathbf{0}, \sigma^2 \mathbf{I}_n)$ (`EST074_p03.pdf`, Slide 17/59). Por dispor de distribuições exatas sob o MNL, utilizam-se exclusivamente os testes $F$ e $t$ exatos (`EST074_p05.pdf`, Slides 26–30/66; `EST074_p06.pdf`, Slides 9–19/44), evitando aproximações assintóticas qui-quadrado.
+
+## Análise de Variância e Teste $F$ Global (`EST074_p05.pdf`, Slides 19–30/66)
+
+Testam-se as hipóteses globais:
+
+$$H_0: \beta_2 = \beta_3 = \dots = \beta_{14} = 0 \quad \text{versus} \quad H_1: \exists\, m \in \{2, \dots, 14\} \text{ tal que } \beta_m \neq 0.$$
+
+```{r tab-anova-full}
+tab_anova <- data.frame(
+  Fonte = c("Regressão", "Resíduo", "Total"),
+  GL = c(p_full - 1, n - p_full, n - 1),
+  SQ = fmt_br(c(sqreg_full, sqres_full, SQT), 4),
+  QM = c(fmt_br(qmreg_full, 4), fmt_br(qmres_full, 4), "—"),
+  Fc = c(fmt_br(F_glob, 2), "—", "—"),
+  Valor_p = c(fmt_p(p_glob), "—", "—"),
+  Decisao = c(ifelse(F_glob > F_crit_glob, "rejeito H0", "não rejeito H0"), "—", "—"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_anova,
+  col.names = c("Fonte de variação", "GL", "SQ", "QM", "F_c", "Valor-p", "Decisão (α = 5%)"),
+  align = c("l", "r", "r", "r", "r", "r", "l"),
+  caption = "Tabela 1: Tabela ANOVA do Modelo Completo (n = 29, p = 14)."
+)
+```
+
+Como $F_c = `r fmt_br(F_glob, 2)` > F(0,95;\; 13,\; 15) = `r fmt_br(F_crit_glob, 4)`$ ($p = `r fmt_p(p_glob)` < 0,05$), **rejeito $H_0$**.
+
+**Conclusão:** Rejeita-se $H_0$ ao nível de $\alpha = 5\%$, havendo relação linear estatisticamente significativa entre `Likes` e pelo menos uma das variáveis explicativas do modelo completo.
+
+## Testes $t$ Parciais Exatos (`EST074_p06.pdf`, Slides 9–14/44)
+
+Para cada parâmetro $\beta_m$ ($m = 1, \dots, 14$), testa-se $H_0: \beta_m = 0$ contra $H_1: \beta_m \neq 0$ mediante $t_c = \hat{\beta}_m / \sqrt{\text{QMRes}\, c_{mm}} \stackrel{H_0}{\sim} t(15)$, com região crítica bilateral $|t_c| > t(0,975;\; 15) = `r fmt_br(t_crit_full, 4)`$ ao nível de $\alpha = 5\%$.
+
+```{r tab-t-full}
+nomes_bonitos <- c(
+  "Intercepto (β₁)", "Lifetime", "Length", "Views", "Comments",
+  "Singers", "Year", "Studio (Yes)", "Pandemic (Yes)",
+  "Category (Henshin hero)", "Category (Kamen rider)", "Category (Super sentai)",
+  "Broadcast (Rede Bandeirantes)", "Broadcast (Rede Record)"
+)
+cm <- s_full$coefficients
+tab_t <- data.frame(
+  Parametro = nomes_bonitos,
+  Estimativa = fmt_coef(cm[, 1]),
+  EP = fmt_coef(cm[, 2]),
+  tc = fmt_br(cm[, 3], 3),
+  Valor_p = fmt_p(cm[, 4]),
+  Decisao = ifelse(abs(cm[, 3]) > t_crit_full, "rejeito H0", "não rejeito H0"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_t,
+  col.names = c("Parâmetro / Regressor", "Estimativa", "EP", "t_c", "Valor-p", "Decisão (α = 5%)"),
+  align = c("l", "r", "r", "r", "r", "l"),
+  caption = "Tabela 2: Testes t parciais exatos no Modelo Completo (valor crítico |t_c| > 2,1314)."
+)
+```
+
+## Soma de Quadrados Extra e Testes $F$ Parciais por Variável/Bloco (`EST074_p05.pdf`, Slides 39–52/66)
+
+Como `Category` ($3$ *dummies*) e `Broadcast` ($2$ *dummies*) representam variáveis qualitativas com mais de duas categorias, avalia-se a contribuição marginal de cada preditora (em bloco para as qualitativas) via Soma de Quadrados Extra e teste $F$ parcial exato $F_c \sim F(q,\; 15)$.
+
+```{r tab-drop1-full}
+d1_full <- drop1(m_full, test = "F")[-1, ]
+f_crit_d1 <- qf(0.95, d1_full$Df, n - p_full)
+tab_d1 <- data.frame(
+  Preditora = rownames(d1_full),
+  GL = d1_full$Df,
+  SQ_Extra = fmt_br(d1_full$`Sum of Sq`, 4),
+  Fc = fmt_br(d1_full$`F value`, 4),
+  F_crit = fmt_br(f_crit_d1, 4),
+  Valor_p = fmt_p(d1_full$`Pr(>F)`),
+  Decisao = ifelse(d1_full$`F value` > f_crit_d1, "rejeito H0", "não rejeito H0"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_d1,
+  col.names = c("Variável / Bloco", "GL (q)", "SQ Extra", "F_c", "F crítico (5%)", "Valor-p", "Decisão"),
+  align = c("l", "r", "r", "r", "r", "r", "l"),
+  caption = "Tabela 3: Testes F parciais por soma de quadrados extra no Modelo Completo."
+)
+```
+
+Nos testes parciais do Modelo Completo (Tabelas 2 e 3), **rejeita-se $H_0$ ao nível de $\alpha = 5\%$ apenas para `Views` e `Comments`**. Todos os demais termos — inclusive `Length` ($p = 0,0614 > 0,05$) e os blocos `Category` ($p = 0,8091 > 0,05$) e `Broadcast` ($p = 0,1863 > 0,05$) — resultam em **não rejeito $H_0$**.
+
+---
+
+# Proposição do Modelo Reduzido (`EST074_p13.pdf`)
+
+## Eliminação *Backward* Após Resolução da Multicolinearidade
+
+Partindo do modelo reespecificado sem `Length` (Etapa 2, onde todos os $\text{VIF}_m \le 3,50$ e $\kappa = 17,98 < 100$), aplica-se a **eliminação *backward*** (`EST074_p13.pdf`, Slides 25–27/47), removendo uma variável (ou bloco de *dummies*) por etapa segundo a menor estatística $F$ parcial (maior valor-$p$) acima de $\alpha = 5\%$:
+
+```{r tab-backward}
+m_nolen <- lm(
+  Likes ~ Lifetime + Views + Comments + Singers + Year +
+    Studio + Pandemic + Category + Broadcast,
+  data = dados
+)
+
+cur <- m_nolen
+passos <- list()
+passo_id <- 1
+repeat {
+  d1 <- drop1(cur, test = "F")[-1, ]
+  pvals <- d1$`Pr(>F)`
+  idx_max <- which.max(pvals)
+  termo <- rownames(d1)[idx_max]
+  f_val <- d1$`F value`[idx_max]
+  df_q <- d1$Df[idx_max]
+  df_res <- df.residual(cur)
+  f_crit <- qf(0.95, df_q, df_res)
+  p_val <- pvals[idx_max]
+  acao <- ifelse(p_val > 0.05, "Removida (não rejeito H0)", "Mantida — fim (rejeito H0)")
+  passos[[passo_id]] <- data.frame(
+    Passo = passo_id,
+    Variavel = termo,
+    GL = paste0("(", df_q, ", ", df_res, ")"),
+    Fc = fmt_br(f_val, 4),
+    F_crit = fmt_br(f_crit, 4),
+    Valor_p = fmt_p(p_val),
+    Acao = acao,
+    stringsAsFactors = FALSE
+  )
+  if (p_val <= 0.05) break
+  cur <- update(cur, as.formula(paste(". ~ . -", termo)))
+  passo_id <- passo_id + 1
+}
+tab_bw <- do.call(rbind, passos)
+kable(
+  tab_bw,
+  col.names = c("Passo", "Variável avaliada", "GL (q, n-p)", "F_c parcial", "F crítico (5%)", "Valor-p", "Ação"),
+  align = c("r", "l", "c", "r", "r", "r", "l"),
+  caption = "Tabela 4: Sequência da eliminação backward (α = 5%) a partir do modelo livre de multicolinearidade."
+)
+```
+
+A eliminação *backward* converge ao modelo reduzido com duas explicativas: **`Likes ~ Views + Comments`** ($p = 3$, com $n - p = 26$ graus de liberdade).
+
+## Critérios Globais de Seleção e Comparação de Submodelos (`EST074_p13.pdf`, Slides 10–19/47)
+
+Seguindo `EST074_p13.pdf` (Slides 10–18 e 42/47), avaliaram-se todos os $2^{10} = 1.024$ submodelos possíveis (fixando o intercepto), calculando $\text{SQRes}(p)$, $\text{QMRes}(p)$, $R^2_p$, $R^2_{\text{Aj}, p}$, $C_p$ de Mallows (usando $\hat{\sigma}^2 = \text{QMRes}_{\text{completo}} = `r fmt_br(qmres_full, 4)`$), $\text{AIC}$, $\text{BIC}$, $\text{PRESS}(p)$ e $R^2_{\text{PRESS}} = 1 - \text{PRESS}/\text{SQT}$ (`EST074_p09.pdf`, Slides 36–37/46), além do maior $\text{VIF}_m$ de cada submodelo.
+
+```{r tab-comp-modelos}
+calc_linha <- function(fit, nome) {
+  p <- length(coef(fit))
+  sqres <- sum(resid(fit)^2)
+  qmres <- sqres / (n - p)
+  r2 <- 1 - sqres / SQT
+  r2aj <- 1 - ((n - 1) / (n - p)) * (1 - r2)
+  cp <- sqres / qmres_full - (n - 2 * p)
+  aic_v <- AIC(fit)
+  bic_v <- BIC(fit)
+  h <- hatvalues(fit)
+  if (any(abs(1 - h) < 1e-10)) {
+    press_str <- "∞"
+    r2p_str <- "—"
+  } else {
+    pr <- sum((resid(fit) / (1 - h))^2)
+    press_str <- fmt_br(pr, 2)
+    r2p_str <- fmt_br(1 - pr / SQT, 4)
+  }
+  X <- model.matrix(fit)[, -1, drop = FALSE]
+  mvif <- if (ncol(X) > 1) max(diag(solve(cor(X)))) else 1
+  data.frame(
+    Modelo = nome,
+    p = p,
+    SQRes = fmt_br(sqres, 2),
+    QMRes = fmt_br(qmres, 4),
+    R2 = fmt_br(r2, 4),
+    R2aj = fmt_br(r2aj, 4),
+    Cp = fmt_br(cp, 2),
+    AIC = fmt_br(aic_v, 2),
+    BIC = fmt_br(bic_v, 2),
+    PRESS = press_str,
+    R2_PRESS = r2p_str,
+    Max_VIF = fmt_br(mvif, 2),
+    stringsAsFactors = FALSE
+  )
+}
+
+m_vc   <- lm(Likes ~ Views + Comments, data = dados)
+m_lvc  <- lm(Likes ~ Length + Views + Comments, data = dados)
+m_ltvc <- lm(Likes ~ Lifetime + Views + Comments, data = dados)
+m_svc  <- lm(Likes ~ Views + Comments + Studio, data = dados)
+m_lv   <- lm(Likes ~ Length + Views, data = dados)
+m_v    <- lm(Likes ~ Views, data = dados)
+
+tab_modelos <- bind_rows(
+  calc_linha(m_full, "Completo (10 preditoras)"),
+  calc_linha(m_nolen, "Sem Length (9 preditoras)"),
+  calc_linha(m_lvc, "Length + Views + Comments (Backward direto)"),
+  calc_linha(m_ltvc, "Lifetime + Views + Comments"),
+  calc_linha(m_svc, "Views + Comments + Studio"),
+  calc_linha(m_vc, "Views + Comments (Modelo Reduzido adotado)"),
+  calc_linha(m_lv, "Length + Views (Sem Comments)"),
+  calc_linha(m_v, "Apenas Views")
+)
+
+kable(
+  tab_modelos,
+  col.names = c("Modelo", "p", "SQRes", "QMRes", "R²", "R² aj.", "C_p", "AIC", "BIC", "PRESS", "R²_PRESS", "Maior VIF"),
+  align = c("l", rep("r", 11)),
+  caption = "Tabela 5: Comparação de critérios de seleção entre o Modelo Completo e os principais submodelos candidatos."
+)
+```
+
+*(Nota: os valores de AIC e BIC seguem a formulação de verossimilhança completa adotada na Tabela 3 de `EST074_p13.pdf`, Slide 42/47, que difere de $\text{AIC}_p$ e $\text{BIC}_p$ apenas por uma constante aditiva comum a todos os modelos, preservando integralmente o ordenamento.)*
+
+A Tabela 5 revela três achados fundamentais para a decisão metodológica:
+
+1. **Comportamento de `Broadcast` no PRESS:** qualquer submodelo que contenha `Broadcast` resulta em $\text{PRESS} = \infty$, pois a categoria `Rede Record` contém apenas a observação #22 (*Spectreman*), produzindo $h_{22,22} = 1$ e divisão por $1 - h_{22,22} = 0$.
+2. **Por que descartar `Length + Views + Comments` ($p = 4$):** se a eliminação *backward* fosse executada diretamente sobre o modelo completo sem corrigir a multicolinearidade, pararia em `Length + Views + Comments` (menor $C_p = 1,17$ e menor $\text{BIC} = 109,7$). Contudo, esse modelo **mantém multicolinearidade acima do limite da disciplina** ($\text{VIF}_{\text{Comments}} = 14,85 > 5$ e $\text{VIF}_{\text{Length}} = 8,99 > 5$) e preserva a **inversão de sinal em `Length`** ($\hat{\beta}_{\text{Length}} = -0,0233$ contra $r = +0,5879$), sintoma explicitamente apontado como indicativo de multicolinearidade em `EST074_p13.pdf` (Slide 19/47). Como também será confirmado na análise de sensibilidade da Etapa 4, o efeito negativo de `Length` depende integralmente de uma única observação (#5).
+3. **Escolha de `Likes ~ Views + Comments` ($p = 3$):** nos submodelos livres de multicolinearidade (`Lifetime + Views + Comments` e `Views + Comments + Studio`), tanto `Lifetime` ($p = 0,0690 > 0,05$) quanto `Studio` ($p = 0,1528 > 0,05$) não são estatisticamente significativos ao nível de $\alpha = 5\%$. Assim, **`Likes ~ Views + Comments`** destaca-se como o modelo parcimonioso que concilia todos os requisitos da disciplina:
+   - Todos os parâmetros são estatisticamente significativos a $\alpha = 5\%$;
+   - Ausência de multicolinearidade ($\text{VIF}_{\text{Views}} = \text{VIF}_{\text{Comments}} = 1,83 \le 5$; $\kappa = 5,11 < 100$);
+   - Elevado poder explicativo ($R^2 = 0,9881$, $R^2_{\text{Aj}} = 0,9872$, $R^2_{\text{PRESS}} = 0,9177$).
+
+---
+
+# Justificativa Formal via Teste $F$ Parcial Conjunto (`EST074_p06.pdf`, Slides 16–19/44)
+
+Para testar formalmente a exclusão simultânea das $q = 11$ colunas regressoras removidas na passagem do Modelo Completo ($p = 14$) ao Modelo Reduzido `Likes ~ Views + Comments` ($p - q = 3$), testa-se:
+
+$$H_0: \boldsymbol{\beta}_1 = \mathbf{0}_{11} \quad \text{versus} \quad H_1: \boldsymbol{\beta}_1 \neq \mathbf{0}_{11},$$
+
+em que $\boldsymbol{\beta}_1$ reúne os coeficientes de `Lifetime`, `Length`, `Singers`, `Year`, `Studio`, `Pandemic`, `Category` (3 *dummies*) e `Broadcast` (2 *dummies*).
+
+```{r tab-f-parcial}
+sqres_red <- sum(resid(m_vc)^2)
+q_excl <- length(coef(m_full)) - length(coef(m_vc))
+sq_extra <- sqres_red - sqres_full
+qm_extra <- sq_extra / q_excl
+Fc_parc <- qm_extra / qmres_full
+Fcrit_parc <- qf(0.95, q_excl, n - p_full)
+p_parc <- pf(Fc_parc, q_excl, n - p_full, lower.tail = FALSE)
+
+tab_fp <- data.frame(
+  Comparacao = "Modelo Reduzido (p = 3) vs. Modelo Completo (p = 14)",
+  q = q_excl,
+  SQ_Extra = fmt_br(sq_extra, 4),
+  QM_Extra = fmt_br(qm_extra, 4),
+  QMRes_Comp = fmt_br(qmres_full, 4),
+  Fc = fmt_br(Fc_parc, 4),
+  F_crit = fmt_br(Fcrit_parc, 4),
+  Valor_p = fmt_p(p_parc),
+  Decisao = ifelse(Fc_parc > Fcrit_parc, "rejeito H0", "não rejeito H0"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_fp,
+  col.names = c("Comparação", "q", "SQ Extra", "QM Extra", "QMRes (Comp.)", "F_c", "F crítico (5%)", "Valor-p", "Decisão"),
+  align = c("l", rep("r", 7), "l"),
+  caption = "Tabela 6: Teste F parcial exato para a exclusão conjunta dos 11 parâmetros do Modelo Completo."
+)
+```
+
+Como $F_c = `r fmt_br(Fc_parc, 4)` < F(0,95;\; 11,\; 15) = `r fmt_br(Fcrit_parc, 4)`$ ($p = `r fmt_p(p_parc)` > 0,05$), **não rejeito $H_0$**.
+
+**Conclusão:** Não se rejeita $H_0$ ao nível de $\alpha = 5\%$, não havendo diferença estatisticamente significativa entre o modelo completo e o modelo reduzido contendo apenas `Views` e `Comments`, o que justifica a exclusão conjunta das demais variáveis.
+
+---
+
+# Resumo das Estimativas do Modelo Reduzido Proposto
+
+```{r tab-red-resumo}
+s_vc <- summary(m_vc)
+t_crit_vc <- qt(0.975, n - length(coef(m_vc)))
+cm_vc <- s_vc$coefficients
+tab_vc <- data.frame(
+  Parametro = c("Intercepto (β₁)", "Views (β₂)", "Comments (β₃)"),
+  Estimativa = fmt_coef(cm_vc[, 1]),
+  EP = fmt_coef(cm_vc[, 2]),
+  tc = fmt_br(cm_vc[, 3], 3),
+  Valor_p = fmt_p(cm_vc[, 4]),
+  Decisao = ifelse(abs(cm_vc[, 3]) > t_crit_vc, "rejeito H0", "não rejeito H0"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_vc,
+  col.names = c("Parâmetro", "Estimativa", "EP", "t_c", "Valor-p", "Decisão (α = 5%)"),
+  align = c("l", "r", "r", "r", "r", "l"),
+  caption = "Tabela 7: Estimativas e testes t parciais exatos do Modelo Reduzido (|t_c| > 2,0555)."
+)
+```
+
+Na **Etapa 4**, esse modelo reduzido (`Likes ~ Views + Comments`) será submetido à análise completa de resíduos, diagnóstico de pontos de alavanca e influentes e avaliação de transformação da variável resposta via Box-Cox.

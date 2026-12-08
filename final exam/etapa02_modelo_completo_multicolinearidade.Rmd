@@ -1,0 +1,313 @@
+---
+title: "Etapa 2 — Modelo Completo e Diagnóstico de Multicolinearidade (Quesito 1b)"
+subtitle: "EST074 — Análise de Regressão | Variável Resposta: Likes"
+author: "Relatório Base para o Artigo — Exam 04"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.align = "center", fig.width = 9, fig.height = 5.5, dpi = 120
+)
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(knitr)
+
+fmt_br <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits, big.mark = ".", decimal.mark = ",")
+}
+
+fmt_coef <- function(x) {
+  ifelse(
+    abs(x) < 1e-3 & x != 0,
+    gsub("\\.", ",", formatC(x, format = "e", digits = 3)),
+    fmt_br(x, 4)
+  )
+}
+
+dados <- as.data.frame(read_excel("2026_Ricardocruz.xlsx", sheet = "Data"))
+dados$Studio    <- factor(dados$Studio, levels = c("No", "Yes"))
+dados$Pandemic  <- factor(dados$Pandemic, levels = c("No", "Yes"))
+dados$Category  <- relevel(factor(dados$Category), ref = "Metal hero")
+dados$Broadcast <- relevel(factor(dados$Broadcast), ref = "Rede Manchete")
+
+tema_graf <- theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold", size = 12),
+    panel.grid.minor = element_blank()
+  )
+
+# Ajuste do Modelo Completo
+m_full <- lm(
+  Likes ~ Lifetime + Length + Views + Comments + Singers + Year +
+    Studio + Pandemic + Category + Broadcast,
+  data = dados
+)
+s_full <- summary(m_full)
+n <- nrow(dados)
+p_full <- length(coef(m_full))
+sqres_full <- sum(resid(m_full)^2)
+qmres_full <- sqres_full / (n - p_full)
+
+# Funcao auxiliar: padronizacao na escala de tamanho unitario (EST074_p12, Slides 8-9/53)
+diag_colin <- function(modelo) {
+  X_raw <- model.matrix(modelo)[, -1, drop = FALSE]
+  X_cent <- scale(X_raw, center = TRUE, scale = FALSE)
+  normas <- sqrt(colSums(X_cent^2))
+  X_unit <- sweep(X_cent, 2, normas, "/")
+  XtX <- crossprod(X_unit) # Matriz de correlacoes entre colunas de X
+  vifs <- diag(solve(XtX))
+  eig <- eigen(XtX)
+  av <- eig$values
+  kappas <- max(av) / av
+  list(XtX = XtX, vifs = vifs, av = av, kappas = kappas, vetores = eig$vectors, nomes = colnames(X_raw))
+}
+
+mc_full <- diag_colin(m_full)
+```
+
+# Especificação e Ajuste do Modelo Completo
+
+Adota-se o Modelo de Regressão Linear (MRL) na forma matricial $\mathbf{Y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon}$ (`EST074_p03.pdf`, Slides 8–16/59), sob as quatro suposições básicas para estimação por mínimos quadrados (`EST074_p01.pdf`, Slide 17/35): relação linear entre resposta e preditoras e erros com média zero, variância constante $\sigma^2$ e não correlacionados.
+
+As quatro variáveis qualitativas são incorporadas por meio de $k - 1$ variáveis indicadoras (*dummies*) aditivas (`EST074_p03.pdf`, Slides 33–41/59), adotando como categorias de referência: `Studio = No`, `Pandemic = No`, `Category = Metal hero` e `Broadcast = Rede Manchete`. Desse modo, a matriz de planejamento $\mathbf{X}$ possui dimensão $29 \times 14$ ($p = 14$ parâmetros, sendo $\beta_1$ o intercepto e $13$ colunas regressoras, com $n - p = 15$ graus de liberdade).
+
+Os parâmetros são estimados pelo Método dos Mínimos Quadrados Ordinários, $\widehat{\boldsymbol{\beta}} = (\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top \mathbf{Y}$, que fornece estimadores não viesados de variância mínima pelo Teorema de Gauss-Markov (`EST074_p02.pdf`, Slides 30–35/38; `EST074_p04.pdf`, Slides 16–20/62), enquanto a variância dos erros é estimada pelo estimador não viciado $\hat{\sigma}^2 = \text{QMRes} = \text{SQRes}/(n - p)$ (`EST074_p04.pdf`, Slides 27–30/62).
+
+```{r tab-full-est}
+nomes_bonitos <- c(
+  "Intercepto (β₁)", "Lifetime", "Length", "Views", "Comments",
+  "Singers", "Year", "Studio (Yes)", "Pandemic (Yes)",
+  "Category (Henshin hero)", "Category (Kamen rider)", "Category (Super sentai)",
+  "Broadcast (Rede Bandeirantes)", "Broadcast (Rede Record)"
+)
+coef_mat <- s_full$coefficients
+tab_est <- data.frame(
+  Parametro = nomes_bonitos,
+  Estimativa = fmt_coef(coef_mat[, 1]),
+  EP = fmt_coef(coef_mat[, 2]),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_est,
+  col.names = c("Parâmetro / Regressor", "Estimativa (EMQ)", "Erro Padrão (EP)"),
+  align = c("l", "r", "r"),
+  caption = "Tabela 1: Estimativas de mínimos quadrados e erros padrão no Modelo Completo (n = 29, p = 14)."
+)
+```
+
+O ajuste global do Modelo Completo resulta em $\text{SQRes} = `r fmt_br(sqres_full, 4)`$, $\text{QMRes} = `r fmt_br(qmres_full, 4)`$, $R^2 = `r fmt_br(s_full$r.squared, 4)`$ e $R^2_{\text{a}} = `r fmt_br(s_full$adj.r.squared, 4)`$. Um primeiro indício estrutural de multicolinearidade aparece na estimativa de **`Length`**: apesar de apresentar correlação simples positiva com `Likes` ($r = `r fmt_br(cor(dados$Likes, dados$Length), 4)`$), seu coeficiente parcial no modelo completo assume sinal negativo ($\hat{\beta}_{\text{Length}} = `r fmt_br(coef(m_full)["Length"], 4)`$), comportamento característico de dependência linear entre regressores (`EST074_p13.pdf`, Slide 19/47).
+
+---
+
+# Diagnóstico de Multicolinearidade (`EST074_p12.pdf`)
+
+Conforme `EST074_p12.pdf` (Slides 8–12/53) e `EST074_p03.pdf` (Slides 30–31/59), as 13 colunas regressoras da matriz $\mathbf{X}$ foram padronizadas na **escala de tamanho unitário**, $x_{\ell m}^* = (x_{\ell m} - \bar{x}_m)/\sqrt{\sum_{\ell=1}^n (x_{\ell m} - \bar{x}_m)^2}$, de modo que $\mathbf{X}^{*\top}\mathbf{X}^*$ corresponde exatamente à matriz de correlações entre todas as colunas regressoras.
+
+## Matriz de Correlações $\mathbf{X}^{*\top}\mathbf{X}^*$
+
+```{r fig-cor-heat, fig.height=6.2, fig.cap="Figura 1: Matriz de correlações entre as 13 colunas regressoras do Modelo Completo."}
+nomes_curtos <- c(
+  "Lifetime", "Length", "Views", "Comments", "Singers", "Year",
+  "Studio:Yes", "Pandemic:Yes", "Cat:Henshin", "Cat:Kamen",
+  "Cat:Sentai", "Broad:Band", "Broad:Record"
+)
+R_mat <- mc_full$XtX
+dimnames(R_mat) <- list(nomes_curtos, nomes_curtos)
+
+cor_long <- as.data.frame(as.table(R_mat)) %>%
+  rename(Var1 = Var1, Var2 = Var2, Cor = Freq)
+
+ggplot(cor_long, aes(x = Var1, y = Var2, fill = Cor)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = fmt_br(Cor, 2)), size = 2.7) +
+  scale_fill_gradient2(low = "#C0392B", mid = "white", high = "#1F618D", midpoint = 0, limits = c(-1, 1)) +
+  labs(title = "Matriz de Correlações das Colunas da Matriz de Planejamento", x = NULL, y = NULL, fill = "r") +
+  tema_graf +
+  theme(axis.text.x = element_text(angle = 35, hjust = 1))
+```
+
+```{r tab-top-cor}
+idx_upper <- which(upper.tri(R_mat), arr.ind = TRUE)
+pares_cor <- data.frame(
+  Par = paste(nomes_curtos[idx_upper[, 1]], "×", nomes_curtos[idx_upper[, 2]]),
+  Cor = R_mat[idx_upper],
+  stringsAsFactors = FALSE
+) %>%
+  arrange(desc(abs(Cor))) %>%
+  head(8) %>%
+  mutate(Cor = fmt_br(Cor, 4))
+
+kable(
+  pares_cor,
+  col.names = c("Par de colunas regressoras", "Correlação (r)"),
+  align = c("l", "r"),
+  caption = "Tabela 2: Oito maiores correlações em módulo entre colunas da matriz de planejamento."
+)
+```
+
+Na matriz $\mathbf{X}^{*\top}\mathbf{X}^*$, destaca-se o par **`Length` $\times$ `Comments`** ($r = 0,8671$), seguido por **`Views` $\times$ `Comments`** ($r = 0,6729$) e **`Year` $\times$ `Broad:Record`** ($r = -0,6236$, pois *Spectreman* é o vídeo mais antigo, de 1971, e o único da *Rede Record*). Como lembra `EST074_p12.pdf` (Slide 15/53), a matriz de correlações detecta associações par a par, mas não identifica colinearidades envolvendo três ou mais variáveis simultaneamente, exigindo o exame dos VIFs e dos autovalores.
+
+## Fatores de Inflação da Variância ($\text{VIF}_m$)
+
+O $m$-ésimo elemento da diagonal principal de $(\mathbf{X}^{*\top}\mathbf{X}^*)^{-1}$ define $\text{VIF}_m = \frac{1}{1 - R_m^2}$ (`EST074_p12.pdf`, Slides 16–19/53). Pelo critério adotado na disciplina, **$\text{VIF}_m > 5$** indica presença relevante de multicolinearidade, ampliando o comprimento do intervalo de confiança de $\beta_m$ por um fator $\sqrt{\text{VIF}_m}$ em relação ao cenário ortogonal.
+
+```{r tab-vif-full}
+tab_vif <- data.frame(
+  Coluna = nomes_curtos,
+  R2_m = fmt_br(1 - 1 / mc_full$vifs, 4),
+  VIF = fmt_br(mc_full$vifs, 4),
+  Raiz_VIF = fmt_br(sqrt(mc_full$vifs), 4),
+  Diagnostico = ifelse(mc_full$vifs > 5, "VIF > 5 (multicolinearidade)", "VIF <= 5"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_vif,
+  col.names = c("Coluna regressora", "R²ₘ", "VIFₘ", "√VIFₘ (fator no IC)", "Avaliação (corte = 5)"),
+  align = c("l", "r", "r", "r", "l"),
+  caption = "Tabela 3: Fatores de Inflação da Variância (VIF) no Modelo Completo."
+)
+```
+
+```{r fig-vif-full, fig.height=4.8, fig.cap="Figura 2: Fatores de Inflação da Variância (VIF) por coluna regressora no Modelo Completo."}
+vif_plot <- data.frame(
+  Coluna = factor(nomes_curtos, levels = nomes_curtos[order(mc_full$vifs)]),
+  VIF = mc_full$vifs,
+  Acima = ifelse(mc_full$vifs > 5, "VIF > 5", "VIF <= 5")
+)
+
+ggplot(vif_plot, aes(x = Coluna, y = VIF, fill = Acima)) +
+  geom_col(alpha = 0.85, width = 0.7) +
+  geom_hline(yintercept = 5, linetype = "dashed", color = "#C0392B", linewidth = 0.9) +
+  geom_text(aes(label = fmt_br(VIF, 2)), hjust = -0.15, size = 3.2) +
+  coord_flip() +
+  scale_fill_manual(values = c("VIF > 5" = "#C0392B", "VIF <= 5" = "#2E86C1")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.14))) +
+  labs(
+    title = "Fator de Inflação da Variância (VIF) — Modelo Completo",
+    x = NULL, y = "VIF", fill = NULL
+  ) +
+  tema_graf
+```
+
+Três regressores ultrapassam o limite $\text{VIF}_m > 5$: **`Comments`** ($\text{VIF} = `r fmt_br(mc_full$vifs["Comments"], 2)`$, com $R^2_{\text{Comments}} = `r fmt_br(1 - 1/mc_full$vifs["Comments"], 4)`$ e ampliação de $`r fmt_br(sqrt(mc_full$vifs["Comments"]), 2)`\times$ no comprimento do IC), **`Length`** ($\text{VIF} = `r fmt_br(mc_full$vifs["Length"], 2)`$) e **`Views`** ($\text{VIF} = `r fmt_br(mc_full$vifs["Views"], 2)`$). Todos os demais regressores apresentam $\text{VIF}_m \le 3,35$.
+
+## Autovalores, Número de Condição ($\kappa$) e Decomposição Espectral
+
+Pela decomposição espectral $\mathbf{X}^{*\top}\mathbf{X}^* = \mathbf{T}^\top \boldsymbol{\Lambda} \mathbf{T}$ (`EST074_p02.pdf`, Slides 11–12 e 27–28/38; `EST074_p12.pdf`, Slides 20–26/53), avaliam-se os autovalores $\lambda_m$, o número de condição $\kappa = \lambda_{\max}/\lambda_{\min}$ e os índices de condição $\kappa_m = \lambda_{\max}/\lambda_m$.
+
+```{r tab-eigen}
+tab_eig <- data.frame(
+  Ordem = paste0("m = ", seq_along(mc_full$av)),
+  Autovalor = fmt_br(mc_full$av, 4),
+  Kappa_m = fmt_br(mc_full$kappas, 2),
+  Classificacao = ifelse(
+    mc_full$kappas < 100, "< 100 (não significativa)",
+    ifelse(mc_full$kappas <= 1000, "100 < κ < 1.000 (moderada)", "> 1.000 (alta)")
+  ),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_eig,
+  col.names = c("Componente", "Autovalor (λₘ)", "Índice de condição (κₘ)", "Classificação (EST074_p12, Slide 23/53)"),
+  align = c("l", "r", "r", "l"),
+  caption = "Tabela 4: Autovalores e índices de condição de X*ᵀX* no Modelo Completo."
+)
+```
+
+O número de condição global é $\kappa = \frac{`r fmt_br(max(mc_full$av), 4)`}{`r fmt_br(min(mc_full$av), 4)`} = `r fmt_br(max(mc_full$kappas), 2)`$, enquadrando-se na faixa **$100 < \kappa < 1.000$ (multicolinearidade moderada)** segundo `EST074_p12.pdf` (Slide 23/53), sem nenhum índice $\kappa_m > 1.000$ (Slide 24/53). Inspecionando o autovetor associado ao menor autovalor ($\lambda_{13} = `r fmt_br(min(mc_full$av), 4)`$, Slide 26/53), identificam-se os pesos da combinação linear aproximada:
+
+```{r tab-eigvec}
+ev_min <- mc_full$vetores[, ncol(mc_full$vetores)]
+tab_ev <- data.frame(
+  Coluna = nomes_curtos,
+  Coeficiente_tm = fmt_br(ev_min, 4),
+  Peso_relativo = ifelse(abs(ev_min) >= 0.25, "Participação principal na dependência", "Participação residual"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_ev,
+  col.names = c("Coluna regressora", "Coeficiente no autovetor (tₘ)", "Papel na dependência linear"),
+  align = c("l", "r", "l"),
+  caption = "Tabela 5: Autovetor associado ao menor autovalor (λ₁₃ = 0,0193)."
+)
+```
+
+A relação linear aproximada concentra-se quase exclusivamente no trio **`Comments`** ($t = -0,7301$), **`Length`** ($t = +0,5817$) e **`Views`** ($t = +0,3045$):
+
+$$0,5817\,\text{Length}^* + 0,3045\,\text{Views}^* - 0,7301\,\text{Comments}^* \approx 0.$$
+
+Como revelado na Etapa 1, essa colinearidade enquadra-se na **Fonte 1 de multicolinearidade** (`EST074_p12.pdf`, Slide 14/53 — estrutura dos dados coletados), sendo induzida sobretudo pelo vídeo #5 (*Jaspion — The Space Wolf Symphony*), único registro com duração muito superior aos demais (753 s) combinado com o maior volume de comentários (7.165).
+
+---
+
+# Estratégia para Contornar a Multicolinearidade (`EST074_p12.pdf`, Slide 28/53)
+
+Dentre as três estratégias apresentadas em `EST074_p12.pdf` (Slide 28/53) — (1) coletar mais dados, inviável para um banco fechado; (2) reespecificar o modelo eliminando variável redundante; e (3) recorrer a estimadores viesados como a regressão *ridge* —, opta-se pela **reespecificação por eliminação de regressor redundante**, uma vez que o objetivo do trabalho é inferencial (testes de significância exatos e interpretação *ceteris paribus* dos coeficientes na escala original).
+
+Para decidir qual variável do trio colinear remover (`Length` ou `Comments`), a Tabela 6 compara o efeito das duas exclusões sobre os diagnósticos de multicolinearidade e sobre a qualidade do ajuste:
+
+```{r tab-estrategia}
+m_nolen  <- lm(Likes ~ Lifetime + Views + Comments + Singers + Year + Studio + Pandemic + Category + Broadcast, data = dados)
+m_nocomm <- lm(Likes ~ Lifetime + Length + Views + Singers + Year + Studio + Pandemic + Category + Broadcast, data = dados)
+
+mc_nl <- diag_colin(m_nolen)
+mc_nc <- diag_colin(m_nocomm)
+
+comp_mc <- data.frame(
+  Modelo = c("Modelo Completo (10 preditoras)", "Reespecificado sem Length (9 preditoras)", "Reespecificado sem Comments (9 preditoras)"),
+  p = c(length(coef(m_full)), length(coef(m_nolen)), length(coef(m_nocomm))),
+  Max_VIF = fmt_br(c(max(mc_full$vifs), max(mc_nl$vifs), max(mc_nc$vifs)), 2),
+  Qtd_VIF5 = c(sum(mc_full$vifs > 5), sum(mc_nl$vifs > 5), sum(mc_nc$vifs > 5)),
+  Kappa = fmt_br(c(max(mc_full$kappas), max(mc_nl$kappas), max(mc_nc$kappas)), 2),
+  SQRes = fmt_br(c(sum(resid(m_full)^2), sum(resid(m_nolen)^2), sum(resid(m_nocomm)^2)), 2),
+  QMRes = fmt_br(c(summary(m_full)$sigma^2, summary(m_nolen)$sigma^2, summary(m_nocomm)$sigma^2), 4),
+  R2_aj = fmt_br(c(summary(m_full)$adj.r.squared, summary(m_nolen)$adj.r.squared, summary(m_nocomm)$adj.r.squared), 4),
+  stringsAsFactors = FALSE
+)
+kable(
+  comp_mc,
+  col.names = c("Especificação", "p", "Maior VIF", "VIFs > 5", "κ", "SQRes", "QMRes", "R² ajustado"),
+  align = c("l", rep("r", 7)),
+  caption = "Tabela 6: Impacto da reespecificação do modelo na multicolinearidade e na variância residual."
+)
+```
+
+```{r tab-vif-nolen}
+nomes_nl <- setdiff(nomes_curtos, "Length")
+tab_vif_nl <- data.frame(
+  Coluna = nomes_nl,
+  VIF = fmt_br(mc_nl$vifs, 4),
+  Raiz_VIF = fmt_br(sqrt(mc_nl$vifs), 4),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_vif_nl,
+  col.names = c("Coluna regressora (modelo sem Length)", "VIFₘ", "√VIFₘ"),
+  align = c("l", "r", "r"),
+  caption = "Tabela 7: Valores de VIF após a eliminação de Length."
+)
+```
+
+A comparação na Tabela 6 demonstra que **a exclusão de `Length`** resolve completamente a multicolinearidade sem comprometer o ajuste:
+
+1. **Eliminação total dos VIFs acima de 5:** o maior VIF cai de $28,16$ para **`r fmt_br(max(mc_nl$vifs), 2)`** (`Comments` $= 3,50$ e `Views` $= 3,15$, todos $\le 5$);
+2. **Queda do número de condição:** $\kappa$ passa de $162,04$ (moderada) para **`r fmt_br(max(mc_nl$kappas), 2)`** ($< 100$, multicolinearidade não significativa);
+3. **Preservação do ajuste:** enquanto remover `Comments` quase quadruplica o quadrado médio do resíduo ($\text{QMRes}$ sobe de $1,8805$ para $7,2269$), remover `Length` mantém $\text{QMRes} = 2,2435$ e $R^2_{\text{a}} = 0,9874$, além de eliminar a variável com sinal invertido no modelo completo.
+
+---
+
+# Síntese para o Artigo (Quesito 1b)
+
+- O Modelo Completo ($p = 14$, $n - p = 15$) apresenta multicolinearidade moderada ($\kappa = 162,04$), com três colunas violando o critério $\text{VIF}_m > 5$: **`Comments` ($28,16$)**, **`Length` ($18,64$)** e **`Views` ($6,84$)**.
+- A decomposição espectral mostra que a dependência linear envolve o trio `Comments`, `Length` e `Views`, provocando inclusive inversão de sinal em `Length`.
+- A estratégia recomendada e aplicada é a **reespecificação por eliminação de `Length`** (`EST074_p12.pdf`, Slide 28/53), que reduz todos os VIFs a $\le 3,50$ e $\kappa$ a $17,98 < 100$. Essa decisão será integrada aos testes de significância e seleção de variáveis na **Etapa 3**.

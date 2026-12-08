@@ -1,0 +1,207 @@
+---
+title: "Especificação Visual dos Slides — Exam 04 (EST074)"
+subtitle: "Representações Visuais para a Apresentação sobre Likes nos Videoclipes Tokusatsu de Ricardo Cruz"
+author: "Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+> **Referência de uso:** Especificações de representação visual para cada um dos 12 slides numerados da apresentação do Exam 04 (16 minutos, projeção ao vivo em sala de aula), preservando integralmente o texto aprovado em `mensagens_slides_likes.Rmd`, sem definir ainda layout, tipografia, paleta ou animações.
+>
+> **Diretrizes globais registradas para todo o deck:**
+>
+> - **Menor densidade visual:** priorizar representações limpas e enxutas (menos camadas sobrepostas por gráfico, rótulos restritos aos pontos decisivos e consulta exata concentrada em tabelas compactas) para leitura imediata em projeção.
+> - **Entrega e controle remoto:** apresentação final em **HTML estático publicada no GitHub Pages**, equipada com **controle remoto pelo celular via leitura de QR Code** (sincronização *peer-to-peer* no navegador compatível com hospedagem estática, favorecendo esquemas e gráficos vetoriais leves em SVG/HTML).
+
+---
+
+## Slide 1 — 22 colunas para $n = 29$: a triagem evita singularidade e perda de graus de liberdade
+
+- **Representação escolhida:** Diagrama esquemático de filtragem em etapas (`22 colunas → 1 resposta + 10 preditoras`), com desvios laterais para os quatro filtros de exclusão e síntese dimensional na saída ($p = 14$, $n - p = 15$ g.l.).
+- **O que mostrar:**
+  - Bloco de partida com as **22 colunas** originais de `2026_Ricardocruz.xlsx` ($n = 29$ vídeos, $0$ ausentes).
+  - Fluxo atravessando **4 filtros sequenciais**, desviando lateralmente as **11 colunas removidas** com o critério explícito de cada corte:
+    1. Derivada de $Y$: `Likesviews`
+    2. Constante e identificadores únicos: `Collected`, `Video`, `Link`
+    3. Excesso de categorias: `Seriejp` / `Seriebr` / `Label` (15 séries $\to 14$ *dummies* em $n = 29$)
+    4. Dependência linear exata ($\det(\mathbf{X}^\top\mathbf{X}) = 0$): `Posted`, `Timespan`, `Viewsub`, `Metalhero`
+  - Bloco final separando o desfecho **`Likes` (milhares)** das **10 preditoras válidas** para o modelo completo — 6 quantitativas (`Lifetime`, `Length`, `Views`, `Comments`, `Singers`, `Year`) e 4 qualitativas via $k - 1$ *dummies* (`Studio` [1], `Pandemic` [1], `Category` [3], `Broadcast` [2]) — totalizando **$p = 14$** parâmetros e **$n - p = 15$ g.l.** residuais.
+- **Por que funciona:** Evidencia visualmente a redução dimensional e o papel técnico de cada filtro antes do ajuste por mínimos quadrados, permitindo leitura imediata em `1m15s` sem exigir consulta a uma tabela extensa de 22 linhas.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 1 em `mensagens_slides_likes.Rmd` (cabeçalho da dupla, título, desfecho $Y$, os 4 filtros e a base do modelo completo), sem acréscimos.
+- **Material:** Esquema vetorial/estrutural nativo a ser construído diretamente na implementação dos slides a partir dos metadados verificados de `2026_Ricardocruz.xlsx` (dispensa imagem externa ou geração fotográfica; sem pendências de dados).
+
+---
+
+## Slide 2 — Alta dispersão em *Likes*, *Views* e *Comments* e isolamento de *Length* no vídeo #5
+
+- **Representação escolhida:** Painel de quatro box-plots clássicos limpos em escalas independentes (sem nuvem dos 29 pontos), com marcador explícito da média e apenas os pontos extremos rotulados (`#3 RX` e `#5 Jaspion`), acompanhado da tabela descritiva enxuta das quatro variáveis.
+- **O que mostrar:**
+  - Quatro box-plots clássicos em escalas próprias (`Likes` em milhares, `Views`, `Comments` e `Length` em segundos), exibindo apenas caixa interquartílica, linha da mediana, marcador diferenciado da média (tornando perceptível média > mediana), bigodes e somente os pontos extremos rotulados (`#3 RX` em `57,0` mil *Likes* e `3.029.958` *Views*; `#5 Jaspion` em `55,0` mil *Likes*, `7.165` *Comments* e `753` s).
+  - Tabela descritiva enxuta ($n = 29$) concentrando os valores exatos (Mín., Mediana, Média, Máx. e CV%) das quatro variáveis e a nota de leitura (`28 dos 29 vídeos têm duração entre 162 s e 282 s`).
+- **Por que funciona:** Reduz a densidade visual nos gráficos para leitura limpa em projeção, deixando imediatos o deslocamento da média acima da mediana e o isolamento de `#5` em `Length`, enquanto a consulta exata fica organizada na tabela.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 2 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Dados verificados em `2026_Ricardocruz.xlsx` ($n = 29$) e base em `etapa01_exploratoria.Rmd` (Figura 2); na implementação HTML para GitHub Pages, renderizar os 4 box-plots clássicos em SVG limpo com marcador da média e rótulos apenas nos atípicos `#3 RX` e `#5 Jaspion`.
+
+---
+
+## Slide 3 — Categoria única na *Rede Record*, colinearidade *Length* $\times$ *Comments* e relação linear com *Views* e *Comments*
+
+- **Representação escolhida:** Gráfico de unidades (*waffle* linear) com 4 fileiras de 29 quadrados — um quadrado por vídeo — para as qualitativas, acompanhado de um painel de 3 gráficos de dispersão limpos com rótulos apenas em `#3 RX` e `#5 Jaspion`.
+- **O que mostrar:**
+  - **Qualitativas:** uma fileira por variável (`Studio`, `Pandemic`, `Category`, `Broadcast`), cada uma com os mesmos 29 quadrados agrupados e coloridos por categoria, com rótulo de contagem e % de cada grupo conforme o texto aprovado (ex.: `Rede Manchete 23 (79,3%)` | `Rede Bandeirantes 5 (17,2%)` | `Rede Record 1 (3,4%)`).
+  - **Destaque em `Broadcast`:** o único quadrado da `Rede Record`, isolado e realçado, identificado como `#22 Spectreman`, tornando concreto que uma categoria inteira se apoia em um só vídeo.
+  - **Dispersões:** `Likes × Views` ($r = 0,9265$), `Likes × Comments` ($r = 0,8899$) e `Length × Comments` ($r = 0,8671$), com o $r$ no título de cada painel, os 29 pontos sem reta ajustada e rótulos só em `#3 RX` e `#5 Jaspion` — no terceiro painel, `#5 Jaspion` como ponto remoto que ancora a correlação.
+- **Por que funciona:** A unidade "1 quadrado = 1 vídeo" mostra o desequilíbrio das categorias sem exigir leitura de percentuais e prepara visualmente a alavancagem unitária ($h_{22,22} = 1$) retomada nos Slides 6–7; as dispersões deixam evidentes a linearidade de *Likes* com *Views* e *Comments* e a dependência de `Length × Comments` em um único ponto (#5).
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 3 em `mensagens_slides_likes.Rmd` (resumo das 4 qualitativas e os 3 gráficos de dispersão com seus $r$), sem acréscimos.
+- **Material:** Contagens verificadas em `etapa01_exploratoria.Rmd` (Tabela 3) e pares/correlações em `2026_Ricardocruz.xlsx` (Figuras 5 e 6 da Etapa 1); na implementação HTML para GitHub Pages, construir o gráfico de unidades e as 3 dispersões em SVG nativo (sem imagem externa; sem pendências de dados).
+
+---
+
+## Slide 4 — No modelo completo ($p = 14$), *Comments*, *Length* e *Views* excedem $\text{VIF} > 5$ em dependência trivariada
+
+- **Representação escolhida:** Gráfico de barras horizontais dos 13 VIFs com corte tracejado em $\text{VIF} = 5$ como visual dominante, acompanhado de um mini-gráfico de barras divergentes com os 3 pesos do autovetor de $\lambda_{13}$ e de uma faixa-resumo compacta do ajuste EMQ.
+- **O que mostrar:**
+  - **VIFs:** 13 barras ordenadas, com as 3 acima do corte em cor de alerta e rotuladas (`Comments` `28,16`, $\sqrt{\text{VIF}} = 5,31$; `Length` `18,64`, $\sqrt{\text{VIF}} = 4,32$; `Views` `6,84`, $\sqrt{\text{VIF}} = 2,62$); as demais 10 em tom neutro, sem rótulo individual, com a indicação única `demais 10 colunas: todos ≤ 3,35`.
+  - **Decomposição espectral:** apenas 3 barras divergentes em torno de zero — `Length*` $+0,5817$ e `Views*` $+0,3045$ de um lado, `Comments*` $-0,7301$ do outro —, nas mesmas cores das barras de VIF acima do corte, com a equação $0,5817\,\text{Length}^* + 0,3045\,\text{Views}^* - 0,7301\,\text{Comments}^* \approx 0$ e a linha $\lambda_{\max} = 3,1273$ | $\lambda_{13} = 0,0193$ | $\kappa = 162,04$ (moderada).
+  - **Resumo do ajuste:** faixa única com $\text{SQRes}$, $\text{QMRes}$, $R^2$, $R^2_{\text{a}}$ e o alerta de sinal invertido $\hat{\beta}_{\text{Length}} = -0,0221$ (vs. $r = +0,5879$) realçado.
+- **Por que funciona:** O VIF localiza *quais* colunas estão infladas; as barras divergentes mostram *como* se combinam — `Comments` contrabalançado por `Length` e `Views` —, tornando visível a dependência trivariada que a matriz de correlações par a par não capta. A cor compartilhada amarra os dois gráficos sem setas adicionais.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 4 em `mensagens_slides_likes.Rmd`, sem acréscimos (os 10 pesos residuais do autovetor não são exibidos).
+- **Material:** VIFs, autovalores e autovetor verificados em `etapa02_modelo_completo_multicolinearidade.Rmd` (Tabelas 3–5, Figura 2); na implementação HTML para GitHub Pages, renderizar ambos os gráficos de barras em SVG nativo (sem pendências de dados).
+
+---
+
+## Slide 5 — Reespecificação sem *Length* zera VIFs $> 5$ e mantém inferência não viesada
+
+- **Representação escolhida:** Repetição do gráfico de barras de VIFs do Slide 4 — mesma escala horizontal (0 a ~30), mesma linha tracejada em $\text{VIF} = 5$ e mesma ordem/cores —, agora com 12 barras todas em tom neutro abaixo do corte, acompanhada de um quadro compacto *Antes → Depois* de 3 linhas.
+- **O que mostrar:**
+  - **VIFs remanescentes:** 12 barras curtas, todas à esquerda da linha de corte, rotuladas conforme o texto aprovado (`Comments = 3,50`; `Views = 3,15`; `Singers = 2,47`; `Year = 2,25`; `Broad:Record = 2,20`; `Lifetime = 1,98`; demais 6 colunas entre `1,30` e `1,75`), sem nenhuma barra em cor de alerta e sem a linha de `Length`.
+  - **Quadro *Antes → Depois*:** Maior $\text{VIF}_m$ `28,16` (3 colunas $> 5$) $\to$ **`3,50`** (**0 colunas $> 5$**) | $\kappa$ `162,04` (moderada) $\to$ **`17,98 < 100`** (**não significativa**) | $\text{QMRes} = 1,8805 \to 2,2435$ e $R^2_{\text{a}} = 0,9895 \to 0,9874$.
+  - **Estratégia adotada:** linha de texto aprovada (reespecificação por eliminação de `Length`, $p = 14 \to 13$, $n - p = 16$ g.l.).
+- **Por que funciona:** Manter a escala e o enquadramento do Slide 4 transforma a troca de slide no próprio "antes e depois": as barras vermelhas desaparecem e as restantes colapsam junto ao zero, tornando a eliminação da multicolinearidade perceptível sem leitura; o quadro concentra os números exatos da decisão.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 5 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** VIFs e $\kappa$ do modelo sem `Length` verificados em `etapa02_modelo_completo_multicolinearidade.Rmd` (Tabelas 6–7); na implementação HTML, reutilizar o mesmo componente SVG do Slide 4 com os novos dados. Observação para a composição: na escala compartilhada as 12 barras ficam curtas, portanto os rótulos devem ficar fora das barras para seguirem legíveis em projeção.
+
+---
+
+## Slide 6 — Significância global na ANOVA ($F_c = 203,52$), mas efeito parcial restrito a *Views* e *Comments*
+
+- **Representação escolhida:** Gráfico de barras horizontais de $|t_c|$ das 13 colunas regressoras como visual dominante — mesma linguagem gráfica dos Slides 4–5 —, com linha crítica em $t(0,975;\; 15) = 2,1314$, precedido por uma frase-manchete da ANOVA global e seguido de um quadro de 2 linhas dos testes $F$ parciais em bloco.
+- **O que mostrar:**
+  - **$|t_c|$:** 13 barras ordenadas; apenas `Views` ($|t_c| = 10,063$; $p = 4,60 \times 10^{-8}$) e `Comments` ($|t_c| = 6,818$; $p = 5,81 \times 10^{-6}$) atravessam a linha crítica, em cor de destaque e marcadas `rejeito H0`; as 11 demais em tom neutro, marcadas em grupo `não rejeito H0`, com rótulos apenas nos valores aprovados (`Length` $2,022$; `Broad:Band` $1,933$; `Year` $1,184$; `Studio:Yes` $1,148$; `Singers` $0,991$) e a nota `demais entre 0,250 e 0,868`.
+  - **Manchete da ANOVA:** $H_0: \beta_2 = \dots = \beta_{14} = 0$ | $F_c = 203,52 > F(0,95;\; 13,\; 15) = 2,4481$ ($p = 2,04 \times 10^{-14} < 0,05$) $\to$ **rejeito $H_0$**.
+  - **Quadro dos blocos (SQ Extra):** `Category` (3 g.l.) $F_c = 0,3225 < 3,2874$ ($p = 0,8091$) e `Broadcast` (2 g.l.) $F_c = 1,8834 < 3,6823$ ($p = 0,1863$) $\to$ **não rejeito $H_0$**.
+- **Por que funciona:** O contraste da mensagem vira um fato visual único — o teste global rejeita, mas só 2 de 13 barras cruzam a linha crítica —, reforçado pela continuidade com o gráfico de VIFs dos slides anteriores; ANOVA e blocos ficam como evidência exata de apoio, sem competir com o gráfico.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 6 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Estatísticas verificadas em `etapa03_significancia_selecao.Rmd` (Tabelas 1–3); na implementação HTML, reutilizar o componente SVG de barras horizontais dos Slides 4–5 com eixo em $|t_c|$ (sem pendências de dados).
+
+---
+
+## Slide 7 — Seleção *backward* converge a *Views + Comments* ($p = 3$), validada pelo teste $F$ parcial conjunto
+
+- **Representação escolhida:** Sequência horizontal de 7 fichas de eliminação (trilha *backward*) como visual dominante, desembocando no bloco final `Views + Comments`, apoiada por uma tabela compacta de 2 colunas (Completo vs. Reduzido) e por uma linha de decisão do teste $F$ parcial conjunto.
+- **O que mostrar:**
+  - **Trilha:** 7 fichas na ordem de saída, cada uma com o nome e o $p$ aprovado (`1. Pandemic` $0,9128$ → `2. Category` $0,5291$ → `3. Year` $0,7246$ → `4. Broadcast` $0,2928$ → `5. Studio` $0,2438$ → `6. Singers` $0,2509$ → `7. Lifetime` $0,0690$), em tom esmaecido de "removida", convergindo para o bloco em destaque **Ficam: `Views` e `Comments`** ($p < 0,0001$).
+  - **Tabela Completo vs. Reduzido:** os critérios aprovados lado a lado ($p$ e g.l., $\text{QMRes}$, $R^2_{\text{Aj}}$, $C_p$, $\text{AIC}$, $\text{BIC}$, $\text{PRESS}$/$R^2_{\text{PRESS}}$, $\text{VIF}$), com $\text{PRESS} = \infty$ do Completo sinalizado para a explicação oral sobre `#22 Spectreman`.
+  - **Linha de decisão:** $H_0: \boldsymbol{\beta}_{\text{excluídos}} = \mathbf{0}_{11}$ | $\text{SQ Extra} = 31,0978$ ($q = 11$) | $F_c = 1,5034 < F(0,95;\; 11,\; 15) = 2,5068$ ($p = 0,2277 > 0,05$) $\to$ **não rejeito $H_0$**.
+- **Por que funciona:** A trilha torna visível que a redução foi sequencial (uma variável por passo, com reajuste), respondendo diretamente ao alerta do Slide 6 de não remover tudo de uma vez; a tabela e o teste $F$ conjunto validam o ponto de chegada sem disputar a atenção com o percurso.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 7 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Sequência e critérios verificados em `etapa03_significancia_selecao.Rmd` (Tabelas 4–6); na implementação HTML, construir as fichas como esquema nativo em HTML/SVG e a tabela em HTML (sem imagem externa; sem pendências de dados).
+
+---
+
+## Slide 8 — Gráficos de resíduos atendem às cinco suposições do MNL, com $|d_\ell| < 3$ e $|r_\ell| < 3$
+
+- **Representação escolhida:** Painel 2×2 de diagnósticos gráficos com quadrantes de mesmo peso, rótulos restritos a `#5 Jaspion` e `#15 Jiraiya` em cor única e consistente nos 4 quadrantes, e faixa-resumo das padronizações.
+- **O que mostrar:**
+  1. **QQ-plot normal (*R-student*):** 29 pontos sobre a reta de referência tracejada, com `#5` e `#15` marcados nas pontas.
+  2. ***R-student* vs. $\hat{Y}_\ell$:** linha em zero e bandas tracejadas em $\pm 3$; dispersão sem funil nem curvatura, com `#5` e `#15` marcados junto às bandas.
+  3. ***R-student* vs. ordem temporal de postagem:** mesma escala vertical e bandas $\pm 3$ do quadrante 2, oscilação sem ciclos nem tendência.
+  4. **Regressões parciais:** quadrante subdividido em dois mini-gráficos (`Views | Comments` e `Comments | Views`) com reta tracejada indicando a associação linear positiva ($\text{VIF} = 1,83$).
+  - **Faixa-resumo:** $\max |d_\ell| = 2,668 < 3$ | $\max |r_\ell| = 2,726 < 3$ | No *R-student*, apenas `#15 Jiraiya` ($3,163$) e `#5 Jaspion` ($-3,103$) ultrapassam ligeiramente $\pm 3$.
+- **Por que funciona:** Quadrantes de mesmo peso respeitam o texto aprovado, que apresenta as quatro verificações como equivalentes; a cor fixa de `#5` e `#15` permite acompanhar os dois vídeos entre os gráficos e prepara a passagem para a análise de influência do Slide 9.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 8 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Resíduos e padronizações verificados em `etapa04_residuos_diagnostico_transformacao.Rmd` (Tabela 1, Figuras 1, 2 e 5); na implementação HTML, renderizar os quadrantes em SVG nativo com os vetores de resíduos exportados da Etapa 4 (sem pendências de dados).
+
+---
+
+## Slide 9 — `#3 RX` e `#5 Jaspion` têm alta alavancagem com $\text{Covratio} > 1$ e são mantidos com estimativas estáveis
+
+- **Representação escolhida:** Duas tabelas compactas com sinalização de células — Tabela 1 (diagnósticos contra os pontos de corte) e Tabela 2 (sensibilidade) —, separadas pela linha da regra de conduta.
+- **O que mostrar:**
+  - **Tabela 1:** linha de cortes no cabeçalho ($h_{\ell\ell} > 0,2069$ | $D_\ell > 1$ | $|\text{Dfbetas}| > 0,3714$ | $|\text{Dffits}| > 0,6433$ | $\text{Covratio} \notin [0,6897;\; 1,3103]$) e as 3 linhas `#3 RX`, `#5 Jaspion` e `#15 Jiraiya` com os valores aprovados. Células que ultrapassam o corte em cor de alerta; o $\text{Covratio} > 1$ de `#3` e `#5` (`6,467` e `6,369`) com sinalização **distinta e positiva** (ganho de precisão), diferenciando-o do $\text{Covratio} = 0,428 < 1$ de `#15`; células dentro do corte (ex.: $h$ e $D$ de `#15`) em tom neutro.
+  - **Regra de conduta:** manter todas as 29 observações (sem erro de mensuração; pertencem à população).
+  - **Tabela 2:** 3 linhas (amostra completa $n = 29$; sem `#5`, $n = 28$; sem `#3` e `#5`, $n = 27$) com $\hat{\beta}_{\text{Views}}$, $\hat{\beta}_{\text{Comments}}$ e seus $p$ aprovados, em formatação limpa e sem cores de alerta.
+- **Por que funciona:** A sinalização de células mostra de relance *onde* `#3` e `#5` ultrapassam os cortes e, ao mesmo tempo, separa visualmente o único diagnóstico que pesa a favor da manutenção ($\text{Covratio} > 1$); a Tabela 2 sem alertas comunica, por contraste, a estabilidade das estimativas.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 9 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Medidas de influência e sensibilidade verificadas em `etapa04_residuos_diagnostico_transformacao.Rmd` (Tabelas 2–3, Figuras 6–7); na implementação HTML, tabelas nativas em HTML com classes de célula para "alerta" e "ganho de precisão" (sem pendências de dados). Observação para a composição: na apresentação ao vivo, apontar a sequência de sinais idênticos ($+$) nas 3 linhas da Tabela 2 compensa a estabilidade não estar desenhada em gráfico.
+
+---
+
+## Slide 10 — Perfil Box-Cox ($\hat{\lambda} = 1,109$) próximo de $\lambda = 1$: manutenção da escala original de *Likes*
+
+- **Representação escolhida:** Curva completa do perfil de log-verossimilhança Box-Cox com IC 95% sombreado e 3 marcos verticais de referência, acompanhada de um detalhe ampliado da região $\lambda \approx 1$ e da mini-tabela comparativa.
+- **O que mostrar:**
+  - **Curva completa:** $\lambda$ de $\approx -0,5$ a $2$, com o máximo em $\hat{\lambda} = 1,109$, a faixa do IC 95% aproximado $[1,010;\; 1,197]$ sombreada e 3 linhas verticais identificadas — $\lambda = 0$ ($\log Y$), $\lambda = 0,5$ ($\sqrt{Y}$) e $\lambda = 1$ (*sem transformação*) —, deixando evidente a distância de $0$ e $0,5$ ao máximo.
+  - **Detalhe ampliado (≈ 0,95 a 1,25):** recorte da mesma curva mostrando com honestidade a posição de $\lambda = 1$ junto ao limite inferior do IC ($1,010$), isto é, imediatamente vizinho — e, a rigor, fora — do intervalo.
+  - **Mini-tabela:** Original ($\lambda = 1$) vs. Box-Cox ($\hat{\lambda} = 1,109$) com $R^2_{\text{a}}$, $\max |d_\ell|$, $\max |\text{R-student}|$, $\max h_{\ell\ell}$ e $\max D_\ell$ aprovados, e a linha de **Decisão:** manter $Y = \text{Likes}$ ($\lambda = 1$).
+- **Por que funciona:** A curva completa responde à pergunta principal (as transformações usuais de assimetria estão longe do máximo); o detalhe ampliado evita que a proximidade de $\lambda = 1$ seja superestimada e transfere o argumento para onde ele de fato está — a mini-tabela mostra que a potência $1,109$ não traz ganho diagnóstico que compense perder a leitura direta em milhares de curtidas.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 10 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Perfil, $\hat{\lambda}$ e IC verificados em `etapa04_residuos_diagnostico_transformacao.Rmd` (Figura 8, Tabela 4); na implementação HTML, exportar a grade $(\lambda, \text{log-verossimilhança})$ da Etapa 4 e desenhar curva e detalhe em SVG nativo. **Pergunta aberta antecipada:** "$\lambda = 1$ está fora do IC?" — resposta incorporada à fala do Slide 10 em `transcricao.Rmd`.
+
+---
+
+## Slide 11 — Modelo final na escala original: inferência exata e efeitos de *Views* e *Comments* mantendo a outra fixa
+
+- **Representação escolhida:** Equação estimada em destaque seguida da tabela de inferência exata de 3 linhas como núcleo do slide, com a coluna de escala prática realçada; gráfico Observado vs. Predito em tamanho menor, como evidência de apoio do ajuste.
+- **O que mostrar:**
+  - **Equação:** $\widehat{\text{Likes}}_\ell = 1,6035 + 0,00001375\,\text{Views}_\ell + 0,004892\,\text{Comments}_\ell$, com os nomes `Views` e `Comments` nas mesmas cores usadas nas suas linhas da tabela.
+  - **Tabela $t(26)$** ($t_{0,975;\; 26} = 2,0555$): Intercepto, `Views` e `Comments` com $\hat{\beta}$, EP, $t_c$, $p$, $\text{IC}_{95\%}$ e `rejeito H0`; a coluna **Escala prática** realçada ($+1,3745$ mil *Likes* [$1,2383;\; 1,5107$] por $+100.000$ *Views*, *Comments* constante; $+0,4892$ mil *Likes* [$0,4296;\; 0,5489$] por $+100$ *Comments*, *Views* constante); a nota do intercepto (*ajuste posicional do plano; $(0, 0)$ fora do domínio observado*) em tom secundário.
+  - **Observado vs. Predito (apoio):** 29 pontos com a reta $y = x$ tracejada, rótulos só em `#3 RX`, `#5 Jaspion` e `#15 Jiraiya` (mesma cor de destaque dos Slides 8–9) e quadro $R^2 = 98,81\%$ | $R^2_{\text{a}} = 98,72\%$ | $R^2_{\text{PRESS}} = 91,77\%$.
+- **Por que funciona:** O Quesito 1e pede a interpretação dos coeficientes mantendo as demais variáveis constantes; por isso a equação e a escala prática ocupam o foco, enquanto o gráfico confirma visualmente a aderência sem competir pela atenção. O tom secundário do intercepto sinaliza a cautela de domínio antes mesmo da fala.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 11 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Coeficientes, ICs e valores preditos verificados em `etapa05_modelo_final_interpretacao.Rmd` (Tabelas 1–3, Figura 1a); na implementação HTML, equação em MathJax/KaTeX, tabela em HTML e gráfico em SVG nativo (sem pendências de dados).
+
+---
+
+## Slide 12 — De 22 colunas a *Views + Comments* ($p = 3$): validação substantiva e fronteiras de leitura em $n = 29$
+
+- **Representação escolhida:** Síntese exclusivamente tipográfica em duas colunas — Bloco 1 (parcimônia e validação substantiva) e Bloco 2 (fronteiras formais de leitura) —, sem gráfico, funcionando como pausa de encerramento.
+- **O que mostrar:**
+  - **Bloco 1:** a trajetória dimensional em uma única linha (`22 colunas` → `10 preditoras` ($p = 14$, 15 g.l.) → `Sem Length` ($p = 13$, 16 g.l.) → **`Views + Comments`** ($p = 3$, 26 g.l.; $\text{VIF} = 1,83$; $\kappa = 5,11$)), seguida dos 4 critérios numerados (sinais, magnitudes, estabilidade, valores preditos) com os valores aprovados.
+  - **Bloco 2:** as 3 fronteiras (composição amostral, domínio observado, delineamento observacional), cada uma com seu rótulo em negrito e a frase aprovada.
+  - Hierarquia apenas por peso tipográfico: o ponto de chegada **`Views + Comments`** e os rótulos de cada critério/fronteira em destaque; demais termos em peso regular.
+- **Por que funciona:** Após 11 slides com gráficos, a ausência de imagem sinaliza fechamento e concentra a atenção na conclusão substantiva e nas cautelas; a linha da trajetória retoma verbalmente os números do Slide 1 (`22 colunas`, $n = 29$), sustentando o fechamento do arco pela fala, e o slide permanece limpo durante as perguntas.
+- **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 12 em `mensagens_slides_likes.Rmd`, sem acréscimos.
+- **Material:** Conteúdo verificado em `etapa03` e `etapa05` (validação substantiva, Tabela 4 da Etapa 5); implementação puramente em HTML/CSS (sem asset gráfico; sem pendências).
+
+---
+
+# Consolidação das Escolhas Visuais
+
+| Slide | Representação dominante | Apoio |
+| --- | --- | --- |
+| 1 | Diagrama de filtragem em 4 etapas (22 → 10 preditoras) | Síntese $p = 14$, 15 g.l. |
+| 2 | 4 box-plots limpos com média marcada | Tabela descritiva enxuta |
+| 3 | Gráfico de unidades (29 quadrados) com `#22` isolado | 3 dispersões rotuladas |
+| 4 | Barras de 13 VIFs com corte em 5 | Barras divergentes do autovetor de $\lambda_{13}$; faixa do ajuste |
+| 5 | Mesmo gráfico de VIFs do Slide 4, agora com 12 barras abaixo do corte | Quadro *Antes → Depois* |
+| 6 | Barras de $\lvert t_c \rvert$ com linha crítica | Manchete da ANOVA; quadro dos blocos |
+| 7 | Trilha de 7 fichas *backward* | Tabela Completo vs. Reduzido; linha do $F$ conjunto |
+| 8 | Painel 2×2 de resíduos com `#5`/`#15` em cor fixa | Faixa-resumo das padronizações |
+| 9 | Tabela de influência com células sinalizadas | Regra de conduta; tabela de sensibilidade |
+| 10 | Perfil Box-Cox completo com 3 marcos e detalhe ampliado em $\lambda \approx 1$ | Mini-tabela comparativa |
+| 11 | Equação + tabela $t(26)$ com escala prática realçada | Observado vs. Predito menor |
+| 12 | Síntese tipográfica em duas colunas | — |
+
+**Coerência do conjunto:** linguagem gráfica de barras horizontais compartilhada entre os Slides 4, 5 e 6 (mesmo componente SVG); cor de destaque fixa para `#3 RX`, `#5 Jaspion` e `#15 Jiraiya` nos Slides 2, 3, 8, 9 e 11; todos os visuais são construídos em SVG/HTML nativo a partir dos relatórios `etapa01` a `etapa05`, sem imagens externas ou geradas.
+
+**Pendência real:** nenhuma de dados. A única questão aberta prevista — $\lambda = 1$ ficar $0,010$ abaixo do limite inferior do IC Box-Cox — já tem resposta na fala do Slide 10, registrada tanto em `transcricao.Rmd` quanto no item **Na fala** do Slide 10 em `mensagens_slides_likes.Rmd`.

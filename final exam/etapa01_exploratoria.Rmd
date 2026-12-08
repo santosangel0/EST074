@@ -1,0 +1,354 @@
+---
+title: "Etapa 1 — Análise Exploratória dos Dados (Quesito 1a)"
+subtitle: "EST074 — Análise de Regressão | Variável Resposta: Likes"
+author: "Relatório Base para o Artigo — Exam 04"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.align = "center", fig.width = 9, fig.height = 5.5, dpi = 120
+)
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(knitr)
+
+fmt_br <- function(x, digits = 2) {
+  formatC(x, format = "f", digits = digits, big.mark = ".", decimal.mark = ",")
+}
+
+dados <- as.data.frame(read_excel("2026_Ricardocruz.xlsx", sheet = "Data"))
+dados$Obs <- seq_len(nrow(dados))
+dados$Studio    <- factor(dados$Studio, levels = c("No", "Yes"))
+dados$Pandemic  <- factor(dados$Pandemic, levels = c("No", "Yes"))
+dados$Category  <- relevel(factor(dados$Category), ref = "Metal hero")
+dados$Broadcast <- relevel(factor(dados$Broadcast), ref = "Rede Manchete")
+
+tema_graf <- theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold", size = 12),
+    strip.text = element_text(face = "bold"),
+    panel.grid.minor = element_blank()
+  )
+```
+
+# Descrição do Conjunto de Dados e Triagem de Variáveis
+
+O conjunto de dados analisado reúne métricas de **`r nrow(dados)` videoclipes** (`r sum(is.na(dados))` valores ausentes) publicados pelo cantor Ricardo Cruz em seu canal no YouTube, fazendo referência a séries *tokusatsu* exibidas no Brasil entre as décadas de 1980 e 1990 (`2026_3_EST074A_exam04.pdf`, pp. 1–2). O objetivo geral da modelagem é explicar a variável resposta **`Likes`** (número de curtidas, em milhares) por meio de um modelo de regressão linear (`EST074_p01.pdf`, Slides 4–7/35).
+
+Antes da modelagem, realiza-se a triagem estrutural das 22 colunas originais para respeitar as restrições do enunciado (excluir covariáveis derivadas da resposta e identificadores únicos) e a condição de posto completo da matriz de planejamento $\mathbf{X}$ (`EST074_p03.pdf`, Slides 15–16/59; `EST074_p04.pdf`, Slide 17/62), mantendo **`Category`**, **`Views`** e todas as demais variáveis sem conflito linear exato.
+
+```{r tab-triagem}
+triagem <- data.frame(
+  Variavel = c(
+    "Likes", "Lifetime", "Length", "Views", "Comments", "Singers", "Year",
+    "Studio", "Pandemic", "Category", "Broadcast",
+    "Likesviews", "Video, Link", "Collected", "Posted", "Timespan",
+    "Viewsub", "Metalhero", "Seriejp, Seriebr, Label"
+  ),
+  Tipo = c(
+    "Quantitativa contínua", "Quantitativa discreta", "Quantitativa contínua",
+    "Quantitativa discreta", "Quantitativa discreta", "Quantitativa discreta",
+    "Quantitativa discreta", "Qualitativa binária", "Qualitativa binária",
+    "Qualitativa nominal (4 níveis)", "Qualitativa nominal (3 níveis)",
+    "Quantitativa (razão)", "Identificadores", "Data constante",
+    "Data", "Duração (hh:mm:ss)", "Quantitativa (razão)",
+    "Qualitativa binária", "Identificadores de série (15 níveis)"
+  ),
+  Papel = c(
+    "Variável resposta (Y)", rep("Preditora candidata", 10),
+    rep("Excluída na triagem", 8)
+  ),
+  Justificativa = c(
+    "Número de curtidas, em milhares (definida na Tabela 1 do enunciado).",
+    "Dias entre postagem e coleta; substitui Posted sem perda de informação.",
+    "Duração do vídeo em segundos; substitui Timespan na escala numérica.",
+    "Número de visualizações; escolhida no par redundante com Viewsub.",
+    "Número de comentários do vídeo.",
+    "Número de cantores ou pessoas creditadas no vídeo.",
+    "Ano de lançamento da série original no Japão.",
+    "Gravação em estúdio (referência: No; 1 dummy).",
+    "Postagem durante a pandemia de Covid-19 (referência: No; 1 dummy).",
+    "Subgênero da série (referência: Metal hero; 3 dummies); escolhida no par com Metalhero.",
+    "Emissora brasileira de estreia (referência: Rede Manchete; 2 dummies).",
+    "Derivada diretamente de Likes no numerador (dependência artificial).",
+    "Identificadores únicos com 29 valores distintos (zero graus de liberdade).",
+    "Data única (01/12/2026) para todas as observações (variância zero).",
+    "Combinação linear exata com Lifetime (Collected - Posted = Lifetime).",
+    "Conversão exata de Length (mesma grandeza física).",
+    "Múltiplo escalar exato de Views (191.000 inscritos fixos na coleta).",
+    "Indicador exato do nível Metal hero de Category (colinearidade perfeita).",
+    "15 séries distintas em n = 29; Label reservado apenas para rotular observações."
+  ),
+  stringsAsFactors = FALSE
+)
+kable(
+  triagem,
+  col.names = c("Variável", "Natureza", "Papel na Análise", "Justificativa"),
+  caption = "Tabela 1: Triagem estrutural das 22 variáveis da base de dados."
+)
+```
+
+---
+
+# Análise Descritiva das Variáveis Quantitativas
+
+Seguindo o roteiro do enunciado (`2026_3_EST074A_exam04.pdf`, p. 5) e o padrão descritivo dos slides (`EST074_p01.pdf`, Slides 24–26/35), a Tabela 2 apresenta as medidas de posição e dispersão para a variável resposta e as seis preditoras quantitativas candidatas.
+
+```{r tab-quant}
+vars_q <- c("Likes", "Lifetime", "Length", "Views", "Comments", "Singers", "Year")
+nomes_q <- c(
+  "Likes (milhares)", "Lifetime (dias)", "Length (segundos)",
+  "Views (visualizações)", "Comments (comentários)", "Singers (cantores)", "Year (ano)"
+)
+
+res_q <- lapply(seq_along(vars_q), function(i) {
+  v <- dados[[vars_q[i]]]
+  dig <- if (vars_q[i] %in% c("Views", "Comments", "Lifetime", "Length", "Year")) 1 else 2
+  data.frame(
+    Variavel = nomes_q[i],
+    Min = fmt_br(min(v), dig),
+    Q1 = fmt_br(as.numeric(quantile(v, 0.25)), dig),
+    Mediana = fmt_br(median(v), dig),
+    Media = fmt_br(mean(v), dig),
+    Q3 = fmt_br(as.numeric(quantile(v, 0.75)), dig),
+    Max = fmt_br(max(v), dig),
+    DP = fmt_br(sd(v), dig),
+    CV = fmt_br(100 * sd(v) / mean(v), 2),
+    stringsAsFactors = FALSE
+  )
+})
+tab_q <- do.call(rbind, res_q)
+
+kable(
+  tab_q,
+  col.names = c("Variável", "Mín.", "Q1", "Mediana", "Média", "Q3", "Máx.", "DP", "CV (%)"),
+  align = c("l", rep("r", 8)),
+  caption = "Tabela 2: Medidas descritivas das variáveis quantitativas (n = 29)."
+)
+```
+
+Observa-se heterogeneidade acentuada e assimetria à direita nas métricas de engajamento: **`Likes`** apresenta média de `r fmt_br(mean(dados$Likes), 2)` mil curtidas frente à mediana de `r fmt_br(median(dados$Likes), 2)` mil ($\text{CV} = `r fmt_br(100*sd(dados$Likes)/mean(dados$Likes), 2)`\%$), **`Views`** tem média de `r fmt_br(mean(dados$Views), 1)` contra mediana de `r fmt_br(median(dados$Views), 1)` ($\text{CV} = `r fmt_br(100*sd(dados$Views)/mean(dados$Views), 2)`\%$) e **`Comments`** apresenta média de `r fmt_br(mean(dados$Comments), 1)` contra mediana de `r fmt_br(median(dados$Comments), 1)` ($\text{CV} = `r fmt_br(100*sd(dados$Comments)/mean(dados$Comments), 2)`\%$). Em contrapartida, **`Year`** concentra-se majoritariamente na década de 1980 ($\text{CV} = `r fmt_br(100*sd(dados$Year)/mean(dados$Year), 2)`\%$), com dois registros mais antigos na década de 1970.
+
+## Histogramas e Box-plots das Variáveis Quantitativas
+
+```{r fig-hist, fig.height=6.5, fig.cap="Figura 1: Histogramas das variáveis quantitativas."}
+dados_long <- dados %>%
+  select(all_of(vars_q)) %>%
+  pivot_longer(cols = everything(), names_to = "Variavel", values_to = "Valor") %>%
+  mutate(Variavel = factor(Variavel, levels = vars_q, labels = nomes_q))
+
+ggplot(dados_long, aes(x = Valor)) +
+  geom_histogram(bins = 10, fill = "#2C3E50", color = "white", alpha = 0.85) +
+  facet_wrap(~ Variavel, scales = "free", ncol = 3) +
+  labs(
+    title = "Distribuição das Variáveis Quantitativas",
+    x = "Valor observado", y = "Frequência absoluta"
+  ) +
+  tema_graf
+```
+
+```{r fig-box-quant, fig.height=6.0, fig.cap="Figura 2: Box-plots das variáveis quantitativas com identificação de valores atípicos."}
+outliers_df <- dados %>%
+  select(Obs, Label, all_of(vars_q)) %>%
+  pivot_longer(cols = all_of(vars_q), names_to = "Variavel", values_to = "Valor") %>%
+  group_by(Variavel) %>%
+  mutate(
+    q1 = quantile(Valor, 0.25),
+    q3 = quantile(Valor, 0.75),
+    iqr = q3 - q1,
+    eh_out = Valor < (q1 - 1.5 * iqr) | Valor > (q3 + 1.5 * iqr),
+    Rotulo = ifelse(eh_out, paste0("#", Obs, " ", Label), "")
+  ) %>%
+  ungroup() %>%
+  mutate(Variavel = factor(Variavel, levels = vars_q, labels = nomes_q))
+
+ggplot(outliers_df, aes(x = "", y = Valor)) +
+  geom_boxplot(fill = "#5DADE2", alpha = 0.6, outlier.color = "#C0392B", outlier.size = 2.2) +
+  geom_text(
+    data = filter(outliers_df, eh_out),
+    aes(label = Rotulo), hjust = -0.12, vjust = 0.3, size = 2.8, color = "#922B21"
+  ) +
+  facet_wrap(~ Variavel, scales = "free_y", ncol = 4) +
+  labs(
+    title = "Box-plots e Valores Atípicos Univariados",
+    x = NULL, y = "Valor observado"
+  ) +
+  tema_graf +
+  theme(axis.text.x = element_blank())
+```
+
+Os histogramas (Figura 1) e box-plots (Figura 2) destacam valores atípicos univariados relevantes para o diagnóstico futuro:
+
+- **Observação #3 (*RX*):** maior volume de visualizações (`r fmt_br(dados$Views[3], 0)`) e curtidas (`r fmt_br(dados$Likes[3], 1)` mil), além de `r fmt_br(dados$Comments[3], 0)` comentários;
+- **Observação #5 (*Jaspion — The Space Wolf Symphony*):** vídeo sinfônico com duração de `r dados$Length[5]` segundos (todos os outros 28 videoclipes variam entre `r min(dados$Length[-5])` e `r max(dados$Length[-5])` segundos), maior volume de comentários (`r fmt_br(dados$Comments[5], 0)`), `r dados$Singers[5]` cantores creditados e `r fmt_br(dados$Likes[5], 1)` mil curtidas;
+- **Observações #6 (*Lion Man*, 1973) e #22 (*Spectreman*, 1971):** séries mais antigas da amostra em `Year`.
+
+---
+
+# Análise Descritiva das Variáveis Qualitativas
+
+Conforme `2026_3_EST074A_exam04.pdf` (p. 5) e `EST074_p01.pdf` (Slides 23–26/35), a Tabela 3 reúne as contagens, proporções e medidas resumo de `Likes` por categoria para as quatro preditoras qualitativas.
+
+```{r tab-qual}
+vars_cat <- c("Studio", "Pandemic", "Category", "Broadcast")
+tab_cat_list <- lapply(vars_cat, function(v) {
+  dados %>%
+    group_by(Categoria = as.character(.data[[v]])) %>%
+    summarise(
+      n = n(),
+      Prop = 100 * n() / nrow(dados),
+      Min = min(Likes),
+      Mediana = median(Likes),
+      Media = mean(Likes),
+      Max = max(Likes),
+      DP = ifelse(n() > 1, sd(Likes), NA_real_),
+      .groups = "drop"
+    ) %>%
+    mutate(Variavel = v) %>%
+    select(Variavel, everything())
+})
+tab_cat <- do.call(rbind, tab_cat_list) %>%
+  mutate(
+    Prop = fmt_br(Prop, 1),
+    Min = fmt_br(Min, 2),
+    Mediana = fmt_br(Mediana, 2),
+    Media = fmt_br(Media, 2),
+    Max = fmt_br(Max, 2),
+    DP = ifelse(is.na(DP), "—", fmt_br(DP, 2))
+  )
+
+kable(
+  tab_cat,
+  col.names = c("Variável", "Categoria", "Contagem", "Proporção (%)", "Likes Mín.", "Likes Mediana", "Likes Média", "Likes Máx.", "Likes DP"),
+  align = c("l", "l", rep("r", 7)),
+  caption = "Tabela 3: Frequências das variáveis qualitativas e distribuição de Likes por categoria."
+)
+```
+
+```{r fig-barras, fig.height=5.2, fig.cap="Figura 3: Gráficos de barras das variáveis qualitativas."}
+cat_long <- dados %>%
+  select(all_of(vars_cat)) %>%
+  mutate(across(everything(), as.character)) %>%
+  pivot_longer(cols = everything(), names_to = "Variavel", values_to = "Categoria") %>%
+  count(Variavel, Categoria) %>%
+  mutate(Prop = n / nrow(dados))
+
+ggplot(cat_long, aes(x = reorder(Categoria, -n), y = n)) +
+  geom_col(fill = "#2E86C1", alpha = 0.85, width = 0.65) +
+  geom_text(aes(label = paste0(n, " (", fmt_br(100 * Prop, 1), "%)")), vjust = -0.35, size = 3.1) +
+  facet_wrap(~ Variavel, scales = "free_x", ncol = 2) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
+  labs(
+    title = "Frequências Absolutas e Percentuais por Categoria",
+    x = NULL, y = "Número de vídeos"
+  ) +
+  tema_graf
+```
+
+```{r fig-box-cat, fig.height=5.5, fig.cap="Figura 4: Distribuição de Likes segundo as categorias das variáveis qualitativas."}
+likes_cat <- dados %>%
+  select(Likes, Obs, Label, all_of(vars_cat)) %>%
+  mutate(across(all_of(vars_cat), as.character)) %>%
+  pivot_longer(cols = all_of(vars_cat), names_to = "Variavel", values_to = "Categoria")
+
+ggplot(likes_cat, aes(x = Categoria, y = Likes)) +
+  geom_boxplot(fill = "#AED6F1", alpha = 0.65, outlier.shape = NA) +
+  geom_jitter(width = 0.14, size = 2.0, color = "#1B4F72", alpha = 0.85) +
+  facet_wrap(~ Variavel, scales = "free_x", ncol = 2) +
+  labs(
+    title = "Likes (em milhares) por Categoria das Preditoras Qualitativas",
+    x = NULL, y = "Likes (milhares)"
+  ) +
+  tema_graf +
+  theme(axis.text.x = element_text(angle = 12, hjust = 1))
+```
+
+As Figuras 3 e 4 evidenciam desbalanceamento em algumas categorias: a maioria dos vídeos foi gravada em estúdio (`r sum(dados$Studio == "Yes")`/`r nrow(dados)`), refere-se ao subgênero *Metal hero* (`r sum(dados$Category == "Metal hero")`/`r nrow(dados)`) e foi exibida originalmente na *Rede Manchete* (`r sum(dados$Broadcast == "Rede Manchete")`/`r nrow(dados)`). Destaca-se ainda que a categoria **`Rede Record`** possui **apenas uma observação** (vídeo #22, *Spectreman*), o que fará com que sua variável indicadora se comporte como indicador pontual com alavancagem unitária ($h_{22,22} = 1$) sempre que `Broadcast` estiver presente no modelo.
+
+---
+
+# Relações Bivariadas e Matriz de Correlações
+
+## Gráficos de Dispersão: `Likes` vs. Preditoras Quantitativas
+
+```{r fig-disp-y, fig.height=6.2, fig.cap="Figura 5: Gráficos de dispersão entre Likes e cada variável explicativa quantitativa."}
+preds_q <- c("Lifetime", "Length", "Views", "Comments", "Singers", "Year")
+nomes_preds <- c(
+  "Lifetime (dias)", "Length (segundos)", "Views (visualizações)",
+  "Comments (comentários)", "Singers (cantores)", "Year (ano)"
+)
+
+disp_y <- dados %>%
+  select(Obs, Label, Likes, all_of(preds_q)) %>%
+  pivot_longer(cols = all_of(preds_q), names_to = "Variavel", values_to = "Valor") %>%
+  mutate(
+    Variavel = factor(Variavel, levels = preds_q, labels = nomes_preds),
+    Rotulo = ifelse(Obs %in% c(3, 5), paste0("#", Obs, " ", Label), "")
+  )
+
+ggplot(disp_y, aes(x = Valor, y = Likes)) +
+  geom_point(color = "#1F618D", size = 2.2, alpha = 0.85) +
+  geom_text(aes(label = Rotulo), hjust = 1.08, vjust = -0.35, size = 2.8, color = "#922B21") +
+  facet_wrap(~ Variavel, scales = "free_x", ncol = 3) +
+  labs(
+    title = "Relação entre Likes (em milhares) e as Preditoras Quantitativas",
+    x = "Valor da preditora", y = "Likes (milhares)"
+  ) +
+  tema_graf
+```
+
+A Figura 5 indica padrão linear positivo claro entre **`Likes`** e **`Views`** e entre **`Likes`** e **`Comments`**. Já a aparente relação positiva entre **`Likes`** e **`Length`** é puxada quase integralmente pela observação #5 (*Jaspion*, 753 s e 55 mil curtidas), enquanto os demais 28 vídeos concentram-se em uma faixa estreita de duração sem tendência linear definida.
+
+## Matriz de Correlações e Dispersão Entre Pares de Preditoras
+
+Conforme orientado em `EST074_p09.pdf` (Slide 34/46), a inspeção conjunta das correlações e dos gráficos de dispersão entre pares de preditoras quantitativas permite antecipar multicolinearidade e pontos remotos no espaço $\mathbf{X}$.
+
+```{r tab-cor-quant}
+cor_mat <- cor(dados[, vars_q])
+cor_df <- as.data.frame(apply(cor_mat, 2, fmt_br, digits = 4))
+rownames(cor_df) <- vars_q
+kable(
+  cor_df,
+  align = rep("r", ncol(cor_df)),
+  caption = "Tabela 4: Matriz de correlações lineares de Pearson entre Likes e as preditoras quantitativas."
+)
+```
+
+```{r fig-pares, fig.height=6.2, fig.cap="Figura 6: Gráficos de dispersão entre pares selecionados de preditoras quantitativas com maior correlação."}
+pares_df <- bind_rows(
+  data.frame(Par = "Length vs. Comments (r = 0,8671)", X = dados$Length, Y = dados$Comments, Obs = dados$Obs, Label = dados$Label),
+  data.frame(Par = "Views vs. Comments (r = 0,6729)", X = dados$Views, Y = dados$Comments, Obs = dados$Obs, Label = dados$Label),
+  data.frame(Par = "Length vs. Singers (r = 0,5797)", X = dados$Length, Y = dados$Singers, Obs = dados$Obs, Label = dados$Label),
+  data.frame(Par = "Comments vs. Singers (r = 0,5176)", X = dados$Comments, Y = dados$Singers, Obs = dados$Obs, Label = dados$Label)
+) %>%
+  mutate(Rotulo = ifelse(Obs %in% c(3, 5), paste0("#", Obs, " ", Label), ""))
+
+ggplot(pares_df, aes(x = X, y = Y)) +
+  geom_point(color = "#2E4053", size = 2.2, alpha = 0.85) +
+  geom_text(aes(label = Rotulo), hjust = 1.08, vjust = -0.35, size = 2.9, color = "#922B21") +
+  facet_wrap(~ Par, scales = "free", ncol = 2) +
+  labs(
+    title = "Pares de Preditoras Quantitativas com Maior Associação Linear",
+    x = "Primeira variável do par", y = "Segunda variável do par"
+  ) +
+  tema_graf
+```
+
+---
+
+# Síntese para o Artigo (Seção 2 — Análise Exploratória)
+
+1. **Triagem limpa:** das 22 colunas originais, 10 preditoras não conflitantes (`Lifetime`, `Length`, `Views`, `Comments`, `Singers`, `Year`, `Studio`, `Pandemic`, `Category`, `Broadcast`) seguem para o modelo completo para explicar `Likes`.
+2. **Assimetria e pontos remotos:** `Likes`, `Views` e `Comments` exibem dispersão elevada e assimetria à direita, com destaque para os vídeos **#3 (*RX*)** e **#5 (*Jaspion — The Space Wolf Symphony*)** como pontos remotos no espaço das covariáveis.
+3. **Indício prévio de associação e multicolinearidade:** `Likes` apresenta correlações lineares elevadas com `Views` ($r = 0,9265$) e `Comments` ($r = 0,8899$). Entre as preditoras, destaca-se a correlação de $r = 0,8671$ entre `Length` e `Comments` (ancorada no vídeo #5) e de $r = 0,6729$ entre `Views` e `Comments`, ponto central a ser investigado na **Etapa 2**.
+4. **Atenção em `Broadcast`:** a categoria `Rede Record` contém apenas 1 vídeo (#22 *Spectreman*), característica que impactará o cálculo de alavancagem e do PRESS na modelagem.

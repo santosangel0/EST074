@@ -1,0 +1,157 @@
+---
+title: "Planejamento Metodológico — Exam 04 (EST074)"
+subtitle: "Variável Resposta: Likes | Guia Prático Baseado nos Slides da Disciplina"
+author: "Planejamento da Dupla — EST074 (Análise de Regressão)"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+> **Objetivo deste documento:** apresentar um **planejamento** enxuto e direto de como executar a atividade `2026_3_EST074A_exam04.pdf` para a variável resposta **`Likes`** ($n = 29$ videoclipes), **sem realizar a análise dos dados**. Além da etapa exploratória, todos os procedimentos indicados abaixo baseiam-se exclusivamente nos slides da disciplina (`EST074_p01.pdf` a `EST074_p17.pdf`, Prof. Tiago M. Magalhães).
+>
+> **Observação sobre `ref/`:** o arquivo `Apostila_INP.pdf` presente na pasta refere-se a outra disciplina (*Inferência Estatística Não-Paramétrica*, Prof. Clécio da Silva Ferreira) e, portanto, **não** será utilizado como referência metodológica.
+
+---
+
+# Contexto e Triagem Prévia das Variáveis
+
+O objetivo do Exam 04 é ajustar um **modelo de regressão linear** para explicar **`Likes`** (número de curtidas, em milhares) nos $n = 29$ vídeos do canal de Ricardo Cruz (`2026_3_EST074A_exam04.pdf`, pp. 1–2). Antes de ajustar o modelo completo, três cuidados práticos com a planilha `2026_Ricardocruz.xlsx` evitam erros de interpretação e problemas de matriz singular:
+
+1. **Divergências de nomenclatura na planilha:** na aba `Dictionary` (em inglês), `Likes` aparece descrito por lapso como razão por mil visualizações, mas seus valores correspondem à definição correta do enunciado em PDF (**número de curtidas, em milhares**). Além disso, a coluna `Viewssub` do PDF chama-se `Viewsub` na planilha.
+2. **Condição de posto completo:** o estimador de mínimos quadrados exige que as colunas da matriz de planejamento $\mathbf{X}_{n \times p}$ sejam linearmente independentes ($\text{posto}(\mathbf{X}) = p \le n$), garantindo a inversibilidade de $\mathbf{X}^\top \mathbf{X}$ (`EST074_p03.pdf`, Slides 15–16/59; `EST074_p04.pdf`, Slide 17/62).
+3. **Regra do enunciado (p. 2):** não incluir covariáveis derivadas diretamente da resposta nem identificadores únicos.
+
+## Triagem Estrutural Antes do Modelo Completo
+
+| Grupo de variáveis | Decisão no planejamento | Justificativa técnica e referência |
+|---|---|---|
+| `Likes` | **Variável resposta ($Y$)** | Desfecho designado à dupla (em milhares; $Y_\ell > 0$ para todo $\ell$). |
+| `Likesviews` | **Excluir antes do ajuste** | Derivada diretamente de `Likes` no numerador; viola a regra da p. 2 do enunciado e cria dependência artificial. |
+| `Video`, `Link`, `Collected` | **Excluir antes do ajuste** | `Video` e `Link` são identificadores únicos ($29$ níveis); `Collected` é constante em toda a amostra (variância zero, colinear com o intercepto). |
+| `Posted` vs. `Lifetime` | **Manter `Lifetime`** (excluir `Posted`) | Como `Collected` é fixo, $\text{Lifetime} = \text{Collected} - \text{Posted}$ é relação linear exata (`EST074_p04.pdf`, Slide 17/62); `Lifetime` (dias) é diretamente interpretável. |
+| `Timespan` vs. `Length` | **Manter `Length`** (excluir `Timespan`) | Medem a mesma duração em escalas proporcionais; `Length` (segundos) evita conversão de formato horário. |
+| `Views` vs. `Viewsub` | **Escolher apenas uma** (sugestão: `Views`) | Como o total de inscritos na coleta é constante, `Views` é múltiplo escalar exato de `Viewsub`; incluir ambas torna $\mathbf{X}^\top\mathbf{X}$ singular. |
+| `Seriejp`, `Seriebr`, `Label` | **Usar apenas na exploratória/diagnóstico** | Identificam as mesmas $15$ séries em $n = 29$ vídeos. Incluir $14$ *dummies* esgotaria graus de liberdade e geraria colinearidade com `Year`, `Category` e `Broadcast`. Usar `Label` para rotular pontos em gráficos. |
+| `Category` vs. `Metalhero` | **Nunca incluir ambas juntas** | `Metalhero` é idêntica ao indicador da categoria *Metal hero* de `Category` (dependência linear exata). Optar por `Category` ($k = 4 \Rightarrow 3$ *dummies*) para detalhar subgêneros ou por `Metalhero` ($1$ *dummy*) para maior parcimônia (`EST074_p03.pdf`, Slides 33–41/59). |
+| `Comments`, `Singers`, `Year`, `Studio`, `Pandemic`, `Broadcast` | **Candidatas no modelo completo** | Covariáveis qualitativas entram via $k - 1$ variáveis indicadoras (*dummies*) aditivas (`EST074_p03.pdf`, Slides 33–41/59). Em `Broadcast`, atenção na exploratória à categoria com apenas $1$ vídeo, pois pode induzir alavancagem elevada. |
+
+---
+
+# Roteiro de Execução Passo a Passo (O que Usar e Por Quê)
+
+## Etapa 1 — Análise Exploratória dos Dados (Quesito 1a / Seção 2 do Artigo)
+
+O objetivo é conhecer a distribuição de `Likes`, antecipar relações com as candidatas e mapear valores atípicos, seguindo exatamente o modelo do enunciado (`2026_3_EST074A_exam04.pdf`, p. 5) e o padrão adotado em aula (`EST074_p01.pdf`, Slides 22–27/35):
+
+- **Variáveis quantitativas (`Likes`, `Lifetime`, `Length`, `Views`, `Comments`, `Singers`, `Year`):** montar uma tabela autoral com **Mínimo, 1º Quartil ($Q_1$), Mediana, Média, 3º Quartil ($Q_3$), Máximo, Desvio Padrão e Coeficiente de Variação (CV)**, acompanhada de **histogramas** e **box-plots** (`EST074_p01.pdf`, Slides 24–26/35). Observar se `Likes` exibe assimetria à direita (sinal prévio de possível necessidade de transformação futura).
+- **Variáveis qualitativas (`Studio`, `Pandemic`, `Category`/`Metalhero`, `Broadcast`):** apresentar tabelas de **contagens e proporções (%)**, **gráficos de barras** (`EST074_p01.pdf`, Slide 23/35) e **box-plots de `Likes` estratificados por categoria** (`EST074_p01.pdf`, Slide 26/35).
+- **Relações entre variáveis e pontos remotos:** construir **gráficos de dispersão** de `Likes` contra cada preditora quantitativa (`EST074_p01.pdf`, Slide 27/35) e entre pares de preditoras para identificar padrões lineares/curvilíneos, correlação elevada entre covariáveis (como `Views` e `Comments`) e eventuais "pontos remotos" (`EST074_p09.pdf`, Slide 34/46).
+
+## Etapa 2 — Modelo Completo e Multicolinearidade (Quesito 1b)
+
+Com o conjunto triado de $p - 1$ covariáveis e intercepto $\beta_1$ ($x_{\ell 1} = 1$), formular o Modelo de Regressão Linear (MRL) $\mathbf{Y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon}$ sob as quatro suposições básicas para estimação (`EST074_p01.pdf`, Slide 17/35; `EST074_p03.pdf`, Slides 8–16/59): linearidade, erros com média zero, variância constante $\sigma^2$ e erros não correlacionados.
+
+- **Estimação:** aplicar o **Método dos Mínimos Quadrados Ordinários (EMQ)**, $\widehat{\boldsymbol{\beta}} = (\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top \mathbf{Y}$, e estimar a variância pelo **Quadrado Médio do Resíduo**, $\hat{\sigma}^2 = \text{QMRes} = \text{SQRes}/(n - p)$ (`EST074_p04.pdf`, Slides 16–30/62). Pelo **Teorema de Gauss-Markov** (`EST074_p02.pdf`, Slides 30–35/38; `EST074_p04.pdf`, Slide 20/62), o EMQ é não viesado e de variância mínima entre estimadores lineares não viesados, e $\text{QMRes}$ é estimador não viciado de $\sigma^2$.
+- **Diagnóstico de multicolinearidade** (usando a **padronização em escala de tamanho unitário** apenas como etapa auxiliar para obter $\mathbf{X}^{*\top}\mathbf{X}^*$ — `EST074_p03.pdf`, Slides 30–31/59; `EST074_p12.pdf`, Slides 8–9/53):
+  1. **Matriz de correlações ($\mathbf{X}^{*\top}\mathbf{X}^*$):** identifica dependências lineares par a par, mas não detecta colinearidade envolvendo três ou mais variáveis (`EST074_p12.pdf`, Slide 15/53).
+  2. **Fator de Inflação da Variância ($\text{VIF}_m = \frac{1}{1 - R_m^2}$):** calculado individualmente para cada coluna da matriz de planejamento; conforme critério da disciplina, **$\text{VIF}_m > 5$** indica multicolinearidade relevante e ampliação da amplitude dos intervalos de confiança por um fator $\sqrt{\text{VIF}_m}$ (`EST074_p12.pdf`, Slides 16–19/53).
+  3. **Autovalores ($\lambda_m$), Número de Condição ($\kappa$) e Índices de Condição ($\kappa_m$):** obtidos via decomposição espectral de $\mathbf{X}^{*\top}\mathbf{X}^*$ (`EST074_p02.pdf`, Slides 11–12 e 27–28/38; `EST074_p12.pdf`, Slides 20–26/53), com $\kappa = \lambda_{\max}/\lambda_{\min}$ classificado em: $\kappa < 100$ (não significativa), $100 < \kappa < 1.000$ (moderada) e $\kappa > 1.000$ (alta). A quantidade de índices $\kappa_m = \lambda_{\max}/\lambda_m > 1.000$ aponta quantas dependências lineares existem, e os autovetores associados identificam quais variáveis participam delas.
+- **Estratégia corretiva:** havendo multicolinearidade relevante, adotar a **reespecificação do modelo com eliminação da variável redundante** (`EST074_p12.pdf`, Slide 28/53), preservando estimadores não viesados e a interpretação direta exigida no Quesito 1(e).
+
+## Etapa 3 — Significância Estatística e Modelo Reduzido (Quesito 1c)
+
+Para realizar testes de hipóteses e construir intervalos de confiança **exatos** com $n = 29$, adota-se o **Modelo de Regressão Normal Linear (MNL)**, acrescentando a suposição $\boldsymbol{\varepsilon} \sim \mathcal{N}_n(\mathbf{0}, \sigma^2 \mathbf{I}_n)$ (`EST074_p03.pdf`, Slide 17/59). Por dispor de distribuições exatas sob o MNL, priorizam-se sempre os testes $F$ e $t$ exatos ao nível $\alpha = 5\%$:
+
+- **Teste $F$ global da ANOVA:** testa $H_0: \beta_2 = \dots = \beta_p = 0$ via $F_c = \text{QMReg}/\text{QMRes} \sim F(p - 1, n - p)$ (`EST074_p05.pdf`, Slides 19–30/66).
+- **Testes $t$ parciais (marginais) exatos:** avaliam cada coeficiente individualmente ($H_0: \beta_m = 0$) por $t_c = \hat{\beta}_m / \sqrt{\text{QMRes}\, c_{mm}} \sim t(n - p)$ (`EST074_p06.pdf`, Slides 9–14/44).
+- **Avaliação em bloco de variáveis qualitativas:** para preditoras com $k > 2$ categorias (`Category`, `Broadcast`), testar conjuntamente suas $k - 1$ *dummies* via **Soma de Quadrados Extra** e **Teste $F$ parcial** (`EST074_p05.pdf`, Slides 39–52/66).
+- **Redução sequencial e critérios de seleção:** em vez de descartar todas as não significativas de uma só vez (o que distorce conclusões se houver correlação entre preditoras), aplicar **Eliminação *Backward*** ou ***Stepwise*** (`EST074_p13.pdf`, Slides 25–30/47), removendo uma variável por etapa e reajustando o modelo. Comparar o modelo completo e os modelos reduzidos candidatos pelos critérios de `EST074_p13.pdf` (Slides 10–18/47):
+  - **Menores valores desejados:** $\text{QMRes}(p)$, estatística **$C_p$ de Mallows**, **$\text{AIC}_p$**, **$\text{BIC}_p$** e **$\text{PRESS}(p)$** (`EST074_p09.pdf`, Slide 36/46);
+  - **Maiores valores desejados:** **$R^2_{\text{Aj}, p}$** (`EST074_p05.pdf`, Slide 36/66; `EST074_p13.pdf`, Slide 13/47) e **$R^2_{\text{PRESS}} = 1 - \text{PRESS}/\text{SQT}$** (`EST074_p09.pdf`, Slide 37/46). *(Observar que $R^2$ simples nunca diminui com a inclusão de termos irrelevantes — `EST074_p05.pdf`, Slide 35/66).*
+- **Justificativa formal do modelo reduzido:** aplicar o **Teste $F$ parcial exato** comparando o modelo completo ($p$ parâmetros) ao reduzido ($p - q$ parâmetros) sob $H_0: \boldsymbol{\beta}_1 = \mathbf{0}_q$, usando $F_c = \text{QMReg}(\mathbf{X}_1 \mid \mathbf{X}_2)/\text{QMRes} \sim F(q, n - p)$ (`EST074_p06.pdf`, Slides 16–19/44). Se não se rejeita $H_0$ ao nível de $\alpha = 5\%$, a exclusão conjunta das $q$ variáveis está formalmente justificada.
+
+## Etapa 4 — Análise de Resíduos, Diagnóstico de Influência e Transformação (Quesito 1d)
+
+### Análise de Resíduos (`EST074_p09.pdf`)
+Como os resíduos ordinários $e_\ell = Y_\ell - \hat{Y}_\ell$ possuem variâncias heterogêneas $\sigma^2(1 - h_{\ell\ell})$ (`EST074_p04.pdf`, Slides 23–26/62; `EST074_p09.pdf`, Slides 9–12/46), utilizar suas padronizações — **semi-estudentizados** ($d_\ell$, referência $|d_\ell| > 3$, Slide 15/46), **estudentizados internamente** ($r_\ell$, Slide 16/46), **PRESS** ($e_{(\ell)}$, Slides 17–19/46) e, preferencialmente para identificar *outliers* na resposta, o **resíduo *R-student*** ($t_\ell$, estudentizado externamente, Slides 20–21/46). Verificar as cinco suposições do MNL (`EST074_p09.pdf`, Slide 6/46) pelos cinco diagnósticos gráficos da disciplina (Slides 22–33/46):
+
+1. **Gráfico de probabilidade normal (QQ-plot)** dos resíduos $\to$ checar **normalidade** (Slide 25/46);
+2. **Resíduos vs. valores ajustados ($\hat{Y}_\ell$)** com linhas horizontais em $\pm 3$ $\to$ checar **variância constante** (ausência de funil), **linearidade** (ausência de curvatura) e **valores atípicos** (Slides 24–27/46; `EST074_p10.pdf`, Slide 25/32);
+3. **Resíduos vs. cada covariável** (incluídas no modelo e candidatas excluídas) $\to$ verificar forma funcional e confirmar que nenhuma variável omitida deixou padrão sistemático (Slide 28/46);
+4. **Resíduos vs. ordem de postagem** (`Posted` / `Lifetime`) $\to$ checar **independência / ausência de autocorrelação** dos erros ao longo do tempo (Slides 28–29/46);
+5. **Gráficos de regressão parcial** $\to$ inspecionar a forma do efeito marginal de cada preditora, sempre com cautela se houver multicolinearidade (Slides 30–33/46).
+
+### Pontos de Alavanca e Observações Influentes (`EST074_p11.pdf`)
+Construir gráficos de índice por observação (`EST074_p11.pdf`, Slides 22–26/29) com os pontos de corte exatos dos slides:
+
+| Medida diagnóstica | O que avalia | Ponto de corte da disciplina | Referência |
+|---|---|---|---|
+| **Alavanca ($h_{\ell\ell}$)** | Distância no espaço das covariáveis $\mathbf{X}$ | $h_{\ell\ell} > \dfrac{2p}{n}$ | `EST074_p11.pdf`, Slides 8–9/29 |
+| **Distância de Cook ($D_\ell$)** | Impacto conjunto sobre o vetor $\widehat{\boldsymbol{\beta}}$ | $D_\ell > 1$ | `EST074_p11.pdf`, Slide 13/29 |
+| **Dfbetas ($\text{Dfbetas}_{m,\ell}$)** | Impacto sobre cada coeficiente $\hat{\beta}_m$ | $\|\text{Dfbetas}_{m,\ell}\| > \dfrac{2}{\sqrt{n}}$ | `EST074_p11.pdf`, Slides 14 e 24/29 |
+| **Dffits ($\text{Dffits}_\ell$)** | Impacto sobre o valor ajustado $\hat{Y}_\ell$ | $\|\text{Dffits}_\ell\| > 2\sqrt{\dfrac{p}{n}}$ | `EST074_p11.pdf`, Slides 15 e 25/29 |
+| **Covratio ($\text{Covratio}_\ell$)** | Impacto na precisão da matriz de covariâncias | Fora de $\left[1 - \dfrac{3p}{n},\; 1 + \dfrac{3p}{n}\right]$ | `EST074_p11.pdf`, Slides 16 e 26/29 |
+
+- **Conduta sobre exclusão (`EST074_p11.pdf`, Slide 17/29):** observações influentes **somente** podem ser removidas se constituírem **erro de mensuração** ou **não pertencerem à população de interesse**. Vídeos legítimos com alto engajamento devem ser **mantidos** e discutidos no relatório.
+
+### Transformação da Variável Resposta (`EST074_p10.pdf`)
+Se os gráficos residuais indicarem variância não constante (formato em funil) e/ou violação de normalidade — cenário plausível em métricas positivas de engajamento como `Likes` (`EST074_p16.pdf`, Slide 10/44) —, propor uma transformação em $Y$ (possível diretamente pois `Likes` $> 0$):
+
+- Estimar $\lambda$ por máxima verossimilhança via **perfil de log-verossimilhança da Transformação de Box-Cox** (`EST074_p10.pdf`, Slides 11–15 e 26/32);
+- Selecionar uma potência interpretável contida no intervalo de confiança de 95% de $\lambda$, apoiando-se na **Tabela 1 de transformações estabilizadoras da variância** (`EST074_p10.pdf`, Slide 10/32) — por exemplo, $Y^* = \log(Y)$ se $\lambda \approx 0$ ($\sigma^2 \propto [\mathbb{E}(Y)]^2$) ou $Y^* = \sqrt{Y}$ se $\lambda \approx 0,5$ ($\sigma^2 \propto \mathbb{E}(Y)$);
+- Reajustar o modelo na escala transformada $Y^*$ e refazer os diagnósticos de resíduos, influência e seleção de variáveis (Etapas 3 e 4).
+
+## Etapa 5 — Interpretação, Validação Substantiva e Redação (Quesito 1e / Seções 3–4)
+
+- **Tabela e equação do modelo final:** apresentar a equação estimada, as estimativas $\hat{\beta}_m$, erros-padrão ($\text{EP}$), estatísticas $t_c$, valores-$p$, **Intervalos de Confiança exatos de 95% para $\beta_m$** via $\hat{\beta}_m \mp t(0,975; n - p)\sqrt{\text{QMRes}\, c_{mm}}$ (`EST074_p07.pdf`, Slides 9–12/40), além de $\text{QMRes}$, $R^2$, $R^2_{\text{a}}$ e $R^2_{\text{PRESS}}$.
+- **Interpretação *ceteris paribus*:** discutir o **sinal** e a **magnitude** de cada coeficiente mantendo as demais variáveis constantes (`EST074_p03.pdf`, Slide 12/59), respeitando a escala de `Likes` (em milhares, ou na escala transformada caso Box-Cox seja aplicado). Evitar interpretação literal do intercepto $\hat{\beta}_1$ se o ponto $\mathbf{x} = \mathbf{0}$ estiver fora da região observada (`EST074_p04.pdf`, Slide 52/62).
+- **Validação substantiva (`EST074_p14.pdf`, Slide 7/23):** checar os quatro critérios: (1) coerência dos sinais; (2) plausibilidade das magnitudes; (3) estabilidade das estimativas; e (4) valores preditos compatíveis com o domínio positivo de `Likes`. Essa parcimônia alinha-se ao **objetivo inferencial** e ao **balanço viés–variância** (`EST074_p17.pdf`, Slides 7–11 e 46–52/58).
+- **Rigor e neutralidade na redação inferencial:**
+  - *(Nota: nos slides o professor utiliza $\mathcal{H}$ e $\mathcal{A}$ para as hipóteses; no relatório, manter consistência simbólica.)*
+  - No corpo dos cálculos, registrar a decisão estritamente como **"rejeito $H_0$"** ou **"não rejeito $H_0$"**, usando apenas `<` e `>` nas comparações.
+  - Nas conclusões, iniciar de forma enxuta com **"Rejeita-se $H_0$ ao nível de $\alpha = 5\%$..."** ou **"Não se rejeita $H_0$ ao nível de $\alpha = 5\%$..."**, apontando diretamente apenas onde há efeito estatisticamente significativo, sem advérbios intensificadores e **sem linguagem causal** (trata-se de dados observacionais de vídeos do YouTube).
+
+---
+
+# Métodos que NÃO Serão Usados e Por Quê
+
+## Métodos Apresentados nos Slides que NÃO Serão Aplicados
+
+| Método nos slides | Referência | Por que NÃO usar neste trabalho |
+|---|---|---|
+| **Regressão Linear Simples** (como modelo principal) | `EST074_p01.pdf`, Slides 10–19/35 | O problema envolve múltiplas preditoras candidatas e exige modelo completo seguido de redução. |
+| **Padronização no modelo final** e **modelo sem intercepto** | `EST074_p03.pdf`, Slide 32/59; `EST074_p05.pdf`, Slide 4/66; `EST074_p07.pdf`, Slide 34/40 | Padronizar remove o intercepto e dificulta a interpretação em milhares de curtidas; retirar o intercepto invalida a partição usual da ANOVA e do $R^2$ e não tem respaldo teórico para $\mathbf{x} = \mathbf{0}$. |
+| **Estimador $\hat{\sigma}^2_{\text{MV}} = \text{SQRes}/n$** | `EST074_p04.pdf`, Slides 39–41/62 | É viciado para $\sigma^2$, com viés acentuado em amostra pequena ($n = 29$); usar $\text{QMRes}$. |
+| **Testes e ICs qui-quadrado assintóticos** ($S_1$ RV, $S_2$ Wald, $S_3$ Escore, $S_4$ Gradiente) | `EST074_p06.pdf`, Slides 25–33/44; `EST074_p07.pdf`, Slides 21–26/40 | Baseiam-se em aproximação assintótica ($n \to \infty$) e em $\hat{\sigma}^2_{\text{MV}}$; com $n = 29$, os testes $t(n-p)$ e $F(q, n-p)$ **exatos** do MNL são prioritários. |
+| **Banda de Working-Hotelling** e **Intervalo de Predição** para $Y_{h(\text{nova})}$ | `EST074_p07.pdf`, Slides 17–19/40; `EST074_p08.pdf`, Slides 8–17/29 | Como destaca o Slide 17/29 de `EST074_p08.pdf`, a predição individual costuma ser ignorada quando o foco é **inferencial** (interpretar $\boldsymbol{\beta}$). |
+| **MQG e MQP** (Mínimos Quadrados Generalizados / Ponderados) | `EST074_p10.pdf`, Slides 16–20/32 | Exigem conhecer a matriz $\mathbf{V}$ ou os pesos $w_\ell$, desconhecidos na prática (Slide 20/32); o Quesito 1(d) orienta propor transformação em $Y$. |
+| **Regressão *Ridge*** e **Componentes Principais** | `EST074_p12.pdf`, Slides 29–39/53 | Produzem estimadores viesados em escala padronizada, sem seleção de variáveis nem testes $t$/$F$ diretos para os Quesitos 1(c) e 1(e). |
+| **Regressão *Lasso*** e ***Forward selection* isolado** | `EST074_p13.pdf`, Slides 22–24 e 32–37/47 | O *Lasso* introduz viés de encolhimento e exige sintonia por validação cruzada (instável em $n = 29$); o *Forward* puro não parte do modelo completo como exige o Quesito 1(b)–(c). |
+| ***Data Splitting***, **$R^2_{\text{Pred}}$ em subamostra retida** e **validação cruzada *k-fold*** | `EST074_p14.pdf`, Slides 8–12/23; `EST074_p17.pdf`, Slides 33–45/58 | Dividir $n = 29$ observações compromete os graus de liberdade e pode esvaziar categorias raras; a capacidade preditiva é avaliada sem perda amostral via **PRESS / $R^2_{\text{PRESS}}$**. |
+| **Regressão Linear Bayesiana** (prioris conjugadas e Monte Carlo) | `EST074_p15.pdf`, Slides 10–19/30 | Não há informação *a priori* para elicitar hiperparâmetros e os quesitos exigem inferência frequentista clássica ($\alpha = 5\%$). |
+| **Modelos Lineares Generalizados (MLG)** e **Modelos de Dispersão** | `EST074_p16.pdf`, Slides 11–44/44 | O enunciado solicita **modelo de regressão linear** (com transformação em $Y$ se necessário); além disso, a inferência por MV em MLG é assintótica e apresenta viés de dispersão em amostras pequenas (simulação nos Slides 32–44/44). |
+
+## Procedimentos Externos aos Slides (NÃO Incluir no Trabalho)
+
+Para cumprir rigorosamente a regra de não empregar técnicas ausentes nos slides de EST074, **evitar** importar rotinas comuns de pacotes estatísticos que não foram apresentadas em aula:
+
+- **Testes formais de resíduos:** Shapiro-Wilk, Kolmogorov-Smirnov/Lilliefors, Anderson-Darling, Breusch-Pagan, Goldfeld-Quandt, White e Durbin-Watson (nos slides, a verificação das suposições dos erros é feita exclusivamente pelos gráficos e resíduos padronizados de `EST074_p09.pdf`).
+- **Outras extensões fora dos slides:** erros-padrão robustos de White, **GVIF** (utilizar apenas o $\text{VIF}_m$ individual por coluna de $\mathbf{X}$, conforme `EST074_p12.pdf`, Slide 16/53), teste de Bonferroni para *outliers* e **termos de interação** entre variáveis *dummies* e contínuas (não abordados em `EST074_p03.pdf`, Slides 35–41/59).
+
+---
+
+# Checklist Rápido do Artigo e da Apresentação
+
+Com base nas orientações finais de `2026_3_EST074A_exam04.pdf` (pp. 3–7):
+
+- **Estrutura do relatório (artigo científico):** Título, Autores, Data, **Resumo** + 3 a 5 palavras-chave separadas por ponto e vírgula (`;`), **1. Introdução** (com objetivo explícito ao final), **2. Análise exploratória dos dados**, **3. Modelo de regressão**, **4. Conclusão** e **Referências** (ou Bibliografia).
+- **Proibição de código no texto:** não incluir códigos, nomes de comandos/funções de software nem colar saídas brutas do console no corpo do artigo; todas as tabelas e gráficos devem ser autorais, identificados e interpretados no texto (códigos só entram em eventual Anexo opcional).
+- **Apresentação (09/12/2026):** slides **numerados** cobrindo descrição do problema, metodologia estatística e discussão do modelo final, coerentes com o relatório entregue; duração-alvo de **16 minutos** (janela tolerada de **14 a 18 minutos**; desconto de 1 ponto por minuto/fração fora da faixa). Ambos os integrantes devem dominar integralmente o trabalho, pois a ordem e o apresentador serão definidos por sorteio.

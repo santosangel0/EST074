@@ -1,0 +1,298 @@
+---
+title: "Etapa 5 — Modelo Final, Interpretação e Validação Substantiva (Quesito 1e)"
+subtitle: "EST074 — Análise de Regressão | Variável Resposta: Likes"
+author: "Relatório Base para o Artigo — Exam 04"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.align = "center", fig.width = 9, fig.height = 5.0, dpi = 120
+)
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(knitr)
+
+fmt_br <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits, big.mark = ".", decimal.mark = ",")
+}
+
+fmt_coef <- function(x) {
+  ifelse(
+    abs(x) < 1e-3 & x != 0,
+    gsub("\\.", ",", formatC(x, format = "e", digits = 3)),
+    fmt_br(x, 4)
+  )
+}
+
+fmt_p <- function(p) {
+  ifelse(p < 0.0001, gsub("\\.", ",", formatC(p, format = "e", digits = 2)), fmt_br(p, 4))
+}
+
+dados <- as.data.frame(read_excel("2026_Ricardocruz.xlsx", sheet = "Data"))
+dados$Obs <- seq_len(nrow(dados))
+
+tema_graf <- theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold", size = 12),
+    panel.grid.minor = element_blank()
+  )
+
+# Modelo Final consolidado pelas Etapas 2, 3 e 4
+m_final <- lm(Likes ~ Views + Comments, data = dados)
+s_fin <- summary(m_final)
+n <- nrow(dados)
+p <- length(coef(m_final))
+gl_res <- n - p
+t_crit <- qt(0.975, gl_res)
+ci_beta <- confint(m_final, level = 0.95)
+
+SQT <- sum((dados$Likes - mean(dados$Likes))^2)
+SQRes <- sum(resid(m_final)^2)
+SQReg <- SQT - SQRes
+QMReg <- SQReg / (p - 1)
+QMRes <- SQRes / gl_res
+F_fin <- QMReg / QMRes
+F_crit_fin <- qf(0.95, p - 1, gl_res)
+p_fin <- pf(F_fin, p - 1, gl_res, lower.tail = FALSE)
+
+# IC exato para sigma^2 (EST074_p07, Slide 20/40)
+ic_sigma2_inf <- (gl_res * QMRes) / qchisq(0.975, gl_res)
+ic_sigma2_sup <- (gl_res * QMRes) / qchisq(0.025, gl_res)
+
+# PRESS e R2_PRESS (EST074_p09, Slides 36-37/46)
+h_fin <- hatvalues(m_final)
+PRESS_fin <- sum((resid(m_final) / (1 - h_fin))^2)
+R2_PRESS_fin <- 1 - PRESS_fin / SQT
+
+# Multicolinearidade do modelo final (EST074_p12)
+R_fin <- cor(dados[, c("Views", "Comments")])
+vif_fin <- max(diag(solve(R_fin)))
+eig_fin <- eigen(R_fin)$values
+kappa_fin <- max(eig_fin) / min(eig_fin)
+
+b1 <- coef(m_final)[1]
+b2 <- coef(m_final)[2]
+b3 <- coef(m_final)[3]
+```
+
+# Equação Estimada e Tabela Consolidada do Modelo Final
+
+Após a triagem estrutural (Etapa 1), o diagnóstico e a correção da multicolinearidade (Etapa 2), a seleção de variáveis validada pelo teste $F$ parcial conjunto (Etapa 3) e a verificação dos resíduos, da influência e do perfil Box-Cox (Etapa 4), o modelo de regressão normal linear final especificado na escala original de `Likes` (em milhares) é:
+
+$$Y_\ell = \beta_1 + \beta_2\,\text{Views}_\ell + \beta_3\,\text{Comments}_\ell + \varepsilon_\ell, \qquad \varepsilon_\ell \stackrel{\text{i.i.d.}}{\sim} \mathcal{N}(0, \sigma^2), \quad \ell = 1, \dots, 29.$$
+
+A equação estimada pelo Método dos Mínimos Quadrados Ordinários (`EST074_p04.pdf`, Slide 16/62) é:
+
+$$\widehat{\text{Likes}}_\ell = `r fmt_br(b1, 4)` + 0,00001375\,\text{Views}_\ell + 0,004892\,\text{Comments}_\ell.$$
+
+## Inferência Exata para os Coeficientes (`EST074_p06.pdf`, Slides 9–14/44; `EST074_p07.pdf`, Slides 9–12/40)
+
+Todos os testes e intervalos de confiança empregam a distribuição exata $t(n - p) = t(26)$, com quantil bilateral $t(0,975;\; 26) = `r fmt_br(t_crit, 4)`$ ao nível de $\alpha = 5\%$ (confiança de $95\%$).
+
+```{r tab-final-coef}
+cm <- s_fin$coefficients
+tab_coef <- data.frame(
+  Parametro = c("Intercepto (β₁)", "Views (β₂)", "Comments (β₃)"),
+  Estimativa = fmt_coef(cm[, 1]),
+  EP = fmt_coef(cm[, 2]),
+  tc = fmt_br(cm[, 3], 3),
+  Valor_p = fmt_p(cm[, 4]),
+  IC_95 = paste0("[", fmt_coef(ci_beta[, 1]), "; ", fmt_coef(ci_beta[, 2]), "]"),
+  Decisao = ifelse(abs(cm[, 3]) > t_crit, "rejeito H0", "não rejeito H0"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_coef,
+  col.names = c("Parâmetro", "Estimativa", "EP", "t_c", "Valor-p", "IC 95% exato", "Decisão (α = 5%)"),
+  align = c("l", "r", "r", "r", "r", "c", "l"),
+  caption = "Tabela 1: Estimativas, testes t parciais exatos e intervalos de confiança de 95% do Modelo Final."
+)
+```
+
+## Análise de Variância e Medidas de Qualidade do Ajuste (`EST074_p05.pdf`; `EST074_p07.pdf`; `EST074_p09.pdf`)
+
+```{r tab-anova-final}
+tab_af <- data.frame(
+  Fonte = c("Regressão", "Resíduo", "Total"),
+  GL = c(p - 1, gl_res, n - 1),
+  SQ = fmt_br(c(SQReg, SQRes, SQT), 4),
+  QM = c(fmt_br(QMReg, 4), fmt_br(QMRes, 4), "—"),
+  Fc = c(fmt_br(F_fin, 2), "—", "—"),
+  Valor_p = c(fmt_p(p_fin), "—", "—"),
+  Decisao = c(ifelse(F_fin > F_crit_fin, "rejeito H0", "não rejeito H0"), "—", "—"),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_af,
+  col.names = c("Fonte de variação", "GL", "SQ", "QM", "F_c", "Valor-p", "Decisão (α = 5%)"),
+  align = c("l", "r", "r", "r", "r", "r", "l"),
+  caption = "Tabela 2: Tabela ANOVA do Modelo Final (F crítico a 5%: 3,3690)."
+)
+```
+
+Como $F_c = `r fmt_br(F_fin, 2)` > F(0,95;\; 2,\; 26) = `r fmt_br(F_crit_fin, 4)`$ ($p = `r fmt_p(p_fin)` < 0,05$), **rejeito $H_0$**.
+
+**Conclusão global:** Rejeita-se $H_0$ ao nível de $\alpha = 5\%$, havendo associação linear estatisticamente significativa entre `Likes` e as variáveis explicativas `Views` e `Comments`.
+
+```{r tab-qualidade}
+tab_qual <- data.frame(
+  Indicador = c(
+    "Coeficiente de determinação (R²)",
+    "Coeficiente de determinação ajustado (R²_a)",
+    "Quadrado médio do resíduo (QMRes = σ̂²)",
+    "Erro padrão residual (√QMRes, em mil curtidas)",
+    "IC 95% exato para σ² (distribuição χ²₂₆)",
+    "Estatística PRESS",
+    "R² baseado no PRESS (R²_PRESS)",
+    "Maior VIF (Views e Comments)",
+    "Número de condição (κ)"
+  ),
+  Valor = c(
+    fmt_br(s_fin$r.squared, 4),
+    fmt_br(s_fin$adj.r.squared, 4),
+    fmt_br(QMRes, 4),
+    fmt_br(sqrt(QMRes), 4),
+    paste0("[", fmt_br(ic_sigma2_inf, 4), "; ", fmt_br(ic_sigma2_sup, 4), "]"),
+    fmt_br(PRESS_fin, 2),
+    fmt_br(R2_PRESS_fin, 4),
+    fmt_br(vif_fin, 4),
+    fmt_br(kappa_fin, 2)
+  ),
+  Referencia = c(
+    "EST074_p05.pdf, Slide 32/66",
+    "EST074_p05.pdf, Slide 36/66",
+    "EST074_p04.pdf, Slide 27/62",
+    "EST074_p04.pdf, Slide 27/62",
+    "EST074_p07.pdf, Slide 20/40",
+    "EST074_p09.pdf, Slide 36/46",
+    "EST074_p09.pdf, Slide 37/46",
+    "EST074_p12.pdf, Slide 17/53",
+    "EST074_p12.pdf, Slide 23/53"
+  ),
+  stringsAsFactors = FALSE
+)
+kable(
+  tab_qual,
+  col.names = c("Medida de qualidade / diagnóstico", "Valor obtido", "Referência nos slides"),
+  align = c("l", "r", "l"),
+  caption = "Tabela 3: Síntese das medidas de qualidade de ajuste e diagnóstico do Modelo Final."
+)
+```
+
+## Ajuste Visual: Valores Observados vs. Preditos (`EST074_p01.pdf`, Slides 31–32/35)
+
+```{r fig-obs-pred, fig.height=4.8, fig.cap="Figura 1: (a) Valores observados versus preditos de Likes e (b) Comparação por vídeo."}
+df_pred <- data.frame(
+  Obs = dados$Obs,
+  Label = dados$Label,
+  Observado = dados$Likes,
+  Predito = fitted(m_final)
+)
+
+p_a <- ggplot(df_pred, aes(x = Predito, y = Observado)) +
+  geom_point(color = "#1F618D", size = 2.3) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#C0392B", linewidth = 0.8) +
+  geom_text(
+    data = filter(df_pred, Obs %in% c(3, 5, 15)),
+    aes(label = paste0("#", Obs, " ", Label)), hjust = 1.1, vjust = -0.3, size = 2.9, color = "#922B21"
+  ) +
+  labs(title = "(a) Observado vs. Predito (Likes, mil)", x = "Likes predito (milhares)", y = "Likes observado (milhares)") +
+  tema_graf
+
+p_b <- ggplot(df_pred, aes(x = Obs)) +
+  geom_line(aes(y = Observado, color = "Observado"), linewidth = 0.8) +
+  geom_point(aes(y = Observado, color = "Observado"), size = 2.0) +
+  geom_line(aes(y = Predito, color = "Predito"), linetype = "dashed", linewidth = 0.8) +
+  geom_point(aes(y = Predito, color = "Predito"), shape = 17, size = 2.0) +
+  scale_color_manual(values = c("Observado" = "#1F618D", "Predito" = "#C0392B")) +
+  labs(title = "(b) Perfil Observado e Predito por Vídeo", x = "Índice do vídeo", y = "Likes (milhares)", color = NULL) +
+  tema_graf +
+  theme(legend.position = "top")
+
+grid::grid.newpage()
+grid::pushViewport(grid::viewport(layout = grid::grid.layout(1, 2)))
+print(p_a, vp = grid::viewport(layout.pos.row = 1, layout.pos.col = 1))
+print(p_b, vp = grid::viewport(layout.pos.row = 1, layout.pos.col = 2))
+```
+
+---
+
+# Interpretação *Ceteris Paribus* dos Coeficientes (Quesito 1e)
+
+Pela definição de coeficiente de regressão parcial (`EST074_p03.pdf`, Slide 12/59), cada $\hat{\beta}_m$ representa a variação esperada na média condicional de `Likes` associada ao aumento de uma unidade na respectiva preditora, **mantendo as demais variáveis constantes**. Como o estudo é observacional (métricas coletadas de vídeos publicados no YouTube), as interpretações expressam **associações condicionais** e não relações de causalidade.
+
+```{r calc-escalas, include=FALSE}
+eff_v_100k <- b2 * 1e5
+ci_v_100k  <- ci_beta[2, ] * 1e5
+eff_c_100  <- b3 * 100
+ci_c_100   <- ci_beta[3, ] * 100
+```
+
+1. **Efeito de `Views` ($\hat{\beta}_2 = 1,375 \times 10^{-5} > 0$; $t_c = 20,750$, $p = 1,06 \times 10^{-17} < 0,05$):**
+   - **Decisão:** rejeito $H_0$.
+   - **Interpretação:** Rejeita-se $H_0$ ao nível de $\alpha = 5\%$, havendo associação linear positiva e estatisticamente significativa entre `Views` e `Likes`, mantendo `Comments` constante. Na unidade original, cada visualização adicional associa-se a um acréscimo esperado de $0,00001375$ milhar de curtidas ($0,01375$ curtida). Em escala prática equivalente, cada acréscimo de **$100.000$ visualizações** associa-se a um aumento médio condicional estimado de **`r fmt_br(eff_v_100k, 4)` mil curtidas** ($\approx 1.375$ curtidas; $\text{IC}_{95\%}: [`r fmt_br(ci_v_100k[1], 4)`;\; `r fmt_br(ci_v_100k[2], 4)`]$ mil curtidas), mantendo constante o número de comentários.
+
+2. **Efeito de `Comments` ($\hat{\beta}_3 = 4,892 \times 10^{-3} > 0$; $t_c = 16,870$, $p = 1,60 \times 10^{-15} < 0,05$):**
+   - **Decisão:** rejeito $H_0$.
+   - **Interpretação:** Rejeita-se $H_0$ ao nível de $\alpha = 5\%$, havendo associação linear positiva e estatisticamente significativa entre `Comments` e `Likes`, mantendo `Views` constante. Cada comentário adicional associa-se a um acréscimo esperado de $0,004892$ milhar de curtidas ($\approx 4,89$ curtidas). Em escala prática equivalente, cada acréscimo de **$100$ comentários** associa-se a um aumento médio condicional estimado de **`r fmt_br(eff_c_100, 4)` mil curtidas** ($\approx 489$ curtidas; $\text{IC}_{95\%}: [`r fmt_br(ci_c_100[1], 4)`;\; `r fmt_br(ci_c_100[2], 4)`]$ mil curtidas), mantendo constante o número de visualizações.
+
+3. **Intercepto ($\hat{\beta}_1 = `r fmt_br(b1, 4)`$; $t_c = 4,434$, $p = 0,00015 < 0,05$):**
+   - **Decisão:** rejeito $H_0$.
+   - **Interpretação e cautela de domínio (`EST074_p04.pdf`, Slide 52/62; `EST074_p08.pdf`, Slide 17/29):** matematicamente corresponde ao valor esperado de `Likes` quando $\text{Views} = 0$ e $\text{Comments} = 0$. Entretanto, como a amostra observa $\text{Views} \in [`r fmt_br(min(dados$Views), 0)`;\; `r fmt_br(max(dados$Views), 0)`]$ e $\text{Comments} \in [`r fmt_br(min(dados$Comments), 0)`;\; `r fmt_br(max(dados$Comments), 0)`]$, o ponto $(0, 0)$ situa-se fora da região amostral observada (extrapolação), de modo que o intercepto atua como termo de ajuste do plano na região dos dados e não deve ser interpretado literalmente como número de curtidas de um vídeo sem visualizações.
+
+4. **Leitura substantiva conjunta:** a variabilidade no número de curtidas dos videoclipes *tokusatsu* de Ricardo Cruz é explicada em $98,81\%$ ($R^2_{\text{a}} = 98,72\%$) por duas dimensões complementares de interação na plataforma — o **alcance** (`Views`) e o **engajamento ativo** (`Comments`) —, enquanto características de produção (`Studio`, `Singers`, `Length`), contexto temporal (`Lifetime`, `Pandemic`, `Year`) e classificação da série (`Category`, `Broadcast`) não acrescentam poder explicativo estatisticamente significativo ao nível de $\alpha = 5\%$ quando `Views` e `Comments` já estão presentes no modelo.
+
+---
+
+# Validação Substantiva do Modelo Final (`EST074_p14.pdf`, Slide 7/23)
+
+Alinhando-se ao objetivo inferencial e ao equilíbrio entre viés e variância (`EST074_p17.pdf`, Slides 7–11 e 46–52/58), a Tabela 4 verifica os quatro critérios substantivos de validação de `EST074_p14.pdf` (Slide 7/23):
+
+```{r tab-validacao}
+val_tab <- data.frame(
+  Criterio = c(
+    "1. Sinais dos coeficientes",
+    "2. Magnitude dos coeficientes",
+    "3. Estabilidade das estimativas",
+    "4. Compatibilidade dos valores preditos"
+  ),
+  Verificacao = c(
+    "Ambos positivos (Views e Comments), coerentes com a dinâmica de alcance e engajamento no YouTube (sem inversões de sinal).",
+    "Efeitos compatíveis com taxas reais de conversão em curtidas (~1,37 mil likes por 100 mil views e ~489 likes por 100 comentários, mantendo a outra fixa).",
+    "Mantida sob análise de sensibilidade (Etapa 4): excluindo #5 ou #3 e #5, Views e Comments preservam sinal positivo e significância a 5%.",
+    paste0("Todos os 29 valores preditos são estritamente positivos, variando de ", fmt_br(min(fitted(m_final)), 3), " a ", fmt_br(max(fitted(m_final)), 3), " mil curtidas (observados: 1,8 a 57,0 mil).")
+  ),
+  Status = rep("Atendido", 4),
+  stringsAsFactors = FALSE
+)
+kable(
+  val_tab,
+  col.names = c("Critério de validação (EST074_p14, Slide 7/23)", "Avaliação no modelo final", "Situação"),
+  align = c("l", "l", "c"),
+  caption = "Tabela 4: Verificação dos quatro critérios de validação substantiva do Modelo Final."
+)
+```
+
+---
+
+# Mapa de Consolidação para o Artigo Científico Enxuto
+
+O quadro abaixo indica exatamente quais elementos extrair de cada relatório de etapa para compor o artigo final no formato exigido por `2026_3_EST074A_exam04.pdf` (pp. 5–7), lembrando de **não incluir códigos, nomes de funções de software nem saídas brutas** no artigo:
+
+| Seção do Artigo Final | Base de origem | Elementos prioritários a incorporar |
+|---|---|---|
+| **Resumo e Introdução** | Etapas 1 e 5 | Contexto dos videoclipes *tokusatsu* de Ricardo Cruz ($n = 29$), objetivo (explicar `Likes` via MRL), triagem das variáveis sem conflito e síntese do modelo final (`Views + Comments`, $R^2_{\text{a}} = 0,9872$). |
+| **2. Análise Exploratória** | `etapa01_exploratoria.html` | Tabela 2 (medidas descritivas quantitativas), Tabela 3 (frequências qualitativas), Figura 2 (box-plots quantitativos), Figura 4 (`Likes` por categoria) e Figura 5 (dispersões `Likes` vs. preditoras). |
+| **3.1 Multicolinearidade** | `etapa02_modelo_completo_multicolinearidade.html` | Tabela 3 / Figura 2 (VIFs do modelo completo: `Comments` $= 28,16$, `Length` $= 18,64$, `Views` $= 6,84$), $\kappa = 162,04$ e Tabela 6 (eliminação de `Length` zerando VIFs $> 5$ e reduzindo $\kappa$ para $17,98$). |
+| **3.2 Seleção e Redução** | `etapa03_significancia_selecao.html` | Tabela 2 (testes $t$ no modelo completo), resumo da Tabela 5 (comparação de candidatos por $R^2_{\text{Aj}}, C_p, \text{AIC}, \text{BIC}, \text{PRESS}$ e VIF) e Tabela 6 (teste $F$ parcial conjunto: $F_c = 1,5034$, $p = 0,2277$). |
+| **3.3 Resíduos, Influência e Transformação** | `etapa04_residuos_diagnostico_transformacao.html` | Figura 1 (QQ-plot e *R-student* vs. $\hat{Y}$), Figura 6 / Tabela 2 (alavancagem e influência de #3 e #5 mantidos pela regra do Slide 17/29 de `EST074_p11`), Tabela 3 (sensibilidade) e Figura 8 (Box-Cox $\hat{\lambda} = 1,109$, mantendo escala original). |
+| **3.4 Modelo Final e Conclusão** | `etapa05_modelo_final_interpretacao.html` | Equação estimada, Tabela 1 (coeficientes + IC 95% exatos), Tabela 3 (qualidade do ajuste), Figura 1 (Observado vs. Predito), interpretações *ceteris paribus* e Tabela 4 (validação substantiva). |

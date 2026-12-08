@@ -1,0 +1,289 @@
+---
+title: "Mensagens e Conteúdo dos Slides — Exam 04 (EST074)"
+subtitle: "Modelo de Regressão Linear para Likes nos Videoclipes Tokusatsu de Ricardo Cruz"
+author: "Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+> **Referência de uso:** Fichas de mensagem, conteúdo efetivo de tela, pontos de fala e conexões para os 12 slides numerados da apresentação do Exam 04 (16 minutos, consumo ao vivo em sala de aula).
+
+---
+
+## Slide 1 — 22 colunas para $n = 29$: a triagem evita singularidade e perda de graus de liberdade
+
+- **Tempo estimado:** 1 min 15 s
+- **Mensagem central:** A aparente riqueza de 22 colunas esconde redundâncias algébricas e excesso de categorias que inviabilizariam o ajuste por mínimos quadrados em $n = 29$ sem uma triagem estrutural prévia.
+- **Na tela:**
+  - *Cabeçalho:* Regressão Linear para *Likes* em Videoclipes *Tokusatsu* (EST074 — Exam 04) | Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)
+  - *Título:* 22 colunas para $n = 29$: a triagem evita singularidade e perda de graus de liberdade
+  - *Desfecho ($Y$):* `Likes` — curtidas em milhares ($n = 29$ vídeos, $0$ ausentes)
+  - *4 filtros estruturais (11 colunas removidas):*
+    1. Derivada de $Y$: `Likesviews`
+    2. Constante e identificadores únicos: `Collected` (data única), `Video`, `Link`
+    3. Excesso de categorias: `Seriejp` / `Seriebr` / `Label` (15 séries $\to 14$ *dummies* em $n = 29$)
+    4. Dependência linear exata ($\det(\mathbf{X}^\top\mathbf{X}) = 0$): saem `Posted`, `Timespan`, `Viewsub`, `Metalhero`
+  - *Base para o modelo completo (10 preditoras $\to p = 14$, $n - p = 15$ g.l.):*
+    - Quantitativas (6): `Lifetime`, `Length`, `Views`, `Comments`, `Singers`, `Year`
+    - Qualitativas (4, via $k - 1$ *dummies*): `Studio` (1), `Pandemic` (1), `Category` (3), `Broadcast` (2)
+- **Na fala:**
+  - Explicar as igualdades exatas por trás do 4º filtro: `Lifetime = Collected - Posted` (com `Collected` fixa), `Length` é `Timespan` em segundos, `Views = 191.000 × Viewsub` (inscritos fixos na coleta) e `Metalhero` coincide com um nível de `Category`.
+  - Pontuar que incluir as 15 séries consumiria 14 graus de liberdade e colidiria com `Year`, `Category` e `Broadcast`; `Label` fica apenas para identificar pontos nos gráficos.
+- **Conexão:** Definidas as 10 preditoras válidas, vamos observar como elas e a resposta *Likes* se comportam nos 29 vídeos.
+
+---
+
+## Slide 2 — Alta dispersão em *Likes*, *Views* e *Comments* e isolamento de *Length* no vídeo #5
+
+- **Tempo estimado:** 1 min 15 s
+- **Mensagem central:** As métricas de alcance e engajamento (*Likes*, *Views* e *Comments*) apresentam dispersão elevada ($\text{CV} > 109\%$) e assimetria à direita puxadas pelos vídeos #3 (*RX*) e #5 (*Jaspion*), que também isola *Length* em 753 segundos.
+- **Na tela:**
+  - *Título:* Alta dispersão em *Likes*, *Views* e *Comments* e isolamento de *Length* no vídeo #5
+  - *Tabela descritiva enxuta ($n = 29$):*
+    - `Likes` (milhares): Mín. `1,80` | Mediana `7,60` | Média `12,19` | Máx. `57,00` | CV `109,70%`
+    - `Views`: Mín. `29.358` | Mediana `248.648` | Média `416.335` | Máx. `3.029.958` | CV `139,90%`
+    - `Comments`: Mín. `148` | Mediana `657` | Média `993` | Máx. `7.165` | CV `133,92%`
+    - `Length` (segundos): Mín. `162` | Mediana `217` | Média `236` | Máx. `753` | CV `43,32%`
+  - *Box-plots dessas 4 variáveis com rótulos nos atípicos:*
+    - `#3 RX`: `57,0` mil *Likes* e `3.029.958` *Views*
+    - `#5 Jaspion`: `55,0` mil *Likes*, `7.165` *Comments* e `753` s de duração
+  - *Nota de leitura:* 28 dos 29 vídeos têm duração entre 162 s e 282 s.
+- **Na fala:**
+  - Destacar o deslocamento da média acima da mediana em `Likes` (`12,19` vs. `7,60` mil), `Views` e `Comments`, refletindo a cauda à direita puxada pelos vídeos #3 (*RX*) e #5 (*Jaspion — The Space Wolf Symphony*).
+  - Ressaltar que `Length` só exibe cauda longa por causa do vídeo sinfônico #5 (753 s contra máximo de 282 s nos demais 28 clipes).
+  - Mencionar brevemente o perfil mais compacto das outras três quantitativas (fora da tela): `Lifetime` (516 a 3.983 dias, CV `32,59%`), `Singers` (mediana 2, CV `29,37%`, máximo 4 no vídeo #5) e `Year` (concentrado nos anos 1980, mediana 1986, CV `0,22%`, com dois registros dos anos 1970: #22 *Spectreman* em 1971 e #6 *Lion Man* em 1973).
+- **Conexão:** Além do perfil das quantitativas, o comportamento das categorias e dos pares de variáveis antecipa desafios importantes para o ajuste.
+
+---
+
+## Slide 3 — Categoria única na *Rede Record*, colinearidade *Length* $\times$ *Comments* e relação linear com *Views* e *Comments*
+
+- **Tempo estimado:** 1 min 15 s
+- **Mensagem central:** A exploratória bivariada e categórica antecipa dois alertas estruturais para a regressão: a categoria unitária *Rede Record* (#22 *Spectreman*) e a dependência entre *Length* e *Comments* induzida pelo vídeo #5, ao lado da relação linear de *Likes* com *Views* e *Comments*.
+- **Na tela:**
+  - *Título:* Categoria única na *Rede Record*, colinearidade *Length* $\times$ *Comments* e relação linear com *Views* e *Comments*
+  - *Resumo das 4 qualitativas ($n = 29$):*
+    - `Studio`: Yes `24 (82,8%)` | No `5 (17,2%)`
+    - `Pandemic`: No `17 (58,6%)` | Yes `12 (41,4%)`
+    - `Category`: Metal hero `16 (55,2%)` | Henshin hero `6 (20,7%)` | Kamen rider `4 (13,8%)` | Super sentai `3 (10,3%)`
+    - `Broadcast`: Rede Manchete `23 (79,3%)` | Rede Bandeirantes `5 (17,2%)` | **Rede Record `1 (3,4%)` — #22 *Spectreman***
+  - *3 gráficos de dispersão essenciais (com rótulos em #3 RX e #5 Jaspion):*
+    1. `Likes × Views` ($r = 0,9265$)
+    2. `Likes × Comments` ($r = 0,8899$)
+    3. `Length × Comments` ($r = 0,8671$, ponto remoto `#5 Jaspion`)
+- **Na fala:**
+  - Comentar que nos box-plots estratificados (fora da tela) não há separação clara de *Likes* entre categorias de `Studio`, `Pandemic`, `Category` ou `Broadcast`, mas a categoria única `Rede Record` (#22 *Spectreman*) funcionará como indicador pontual com alavancagem unitária ($h_{22,22} = 1$) sempre que `Broadcast` entrar no modelo.
+  - Apontar que *Likes* cresce linearmente com *Views* e *Comments*, enquanto a correlação `Length × Comments` ($r = 0,8671$) é ancorada quase inteiramente no vídeo #5 (753 s e 7.165 comentários), além da correlação moderada entre `Views` e `Comments` ($r = 0,6729$).
+  - Citar brevemente correlações menores com `Likes`: `Lifetime` ($0,3370$), `Singers` ($0,3461$) e `Year` ($0,0911$).
+- **Conexão:** Essas correlações entre preditoras nos levam diretamente ao ajuste do modelo completo e ao diagnóstico formal de multicolinearidade.
+
+---
+
+## Slide 4 — No modelo completo ($p = 14$), *Comments*, *Length* e *Views* excedem $\text{VIF} > 5$ em dependência trivariada
+
+- **Tempo estimado:** 1 min 20 s
+- **Mensagem central:** Apesar do elevado ajuste global ($R^2_{\text{a}} = 0,9895$), três regressores violam o corte $\text{VIF}_m > 5$ e a decomposição espectral ($\lambda_{13} = 0,0193$) revela que *Comments* atua como combinação quase linear de *Length* e *Views*.
+- **Na tela:**
+  - *Título:* No modelo completo ($p = 14$), *Comments*, *Length* e *Views* excedem $\text{VIF} > 5$ em dependência trivariada
+  - *Resumo do ajuste EMQ ($n = 29$, $p = 14$, $n - p = 15$ g.l.):* $\text{SQRes} = 28,21$ | $\text{QMRes} = 1,8805$ | $R^2 = 0,9944$ | $R^2_{\text{a}} = 0,9895$ | Sinal invertido: $\hat{\beta}_{\text{Length}} = -0,0221$ (vs. $r = +0,5879$)
+  - *Gráfico de barras dos 13 VIFs (escala de tamanho unitário, corte tracejado em $\text{VIF} = 5$):*
+    - Acima do corte: `Comments` (`28,16`, $\sqrt{\text{VIF}} = 5,31$), `Length` (`18,64`, $\sqrt{\text{VIF}} = 4,32$), `Views` (`6,84`, $\sqrt{\text{VIF}} = 2,62$)
+    - Demais 10 colunas: todos $\le 3,35$
+  - *Decomposição espectral de $\mathbf{X}^{*\top}\mathbf{X}^*$ (visto nessa disciplina):*
+    - $\lambda_{\max} = 3,1273$ | $\lambda_{13} = 0,0193$ | $\kappa = 162,04$ ($100 < \kappa < 1.000$: multicolinearidade moderada)
+    - Autovetor de $\lambda_{13}$: $0,5817\,\text{Length}^* + 0,3045\,\text{Views}^* - 0,7301\,\text{Comments}^* \approx 0$
+- **Na fala:**
+  - Explicar que as 13 colunas regressoras (referências `No`, `No`, `Metal hero` e `Rede Manchete`) foram padronizadas na escala de tamanho unitário para diagnosticar $\mathbf{X}^{*\top}\mathbf{X}^*$.
+  - Comentar que, na matriz de correlações 13×13 (fora da tela), destacam-se `Length × Comments` ($0,8671$), `Views × Comments` ($0,6729$) e `Year × Rede Record` ($-0,6236$, porque *Spectreman* é de 1971), mas só VIF e autovalores captam a combinação linear dos três regressores ($R^2_{\text{Comments}} = 96,45\%$).
+  - Ressaltar a consequência prática: os ICs de `Comments` e `Length` se alargam em $5,3\times$ e $4,3\times$, e o coeficiente de `Length` inverte de sinal; a origem é estrutural (como visto nessa disciplina, puxada pelo vídeo #5).
+- **Conexão:** Identificada exatamente qual combinação gera a multicolinearidade, passamos à estratégia para contorná-la preservando a inferência exata.
+
+---
+
+## Slide 5 — Reespecificação sem *Length* zera VIFs $> 5$ e mantém inferência não viesada
+
+- **Tempo estimado:** 1 min 15 s
+- **Mensagem central:** Entre as estratégias vistas nessa disciplina para lidar com multicolinearidade, reespecificar o modelo retirando *Length* elimina a dependência trivariada sem recorrer ao viés da regressão *ridge* nem sacrificar o ajuste.
+- **Na tela:**
+  - *Título:* Reespecificação sem *Length* zera VIFs $> 5$ e mantém inferência não viesada
+  - *Estratégia adotada (visto nessa disciplina):* reespecificação por eliminação do regressor redundante `Length` ($p = 14 \to 13$, $n - p = 16$ g.l.)
+  - *Antes vs. Depois (Modelo Completo $\to$ Sem `Length`):*
+    - Maior $\text{VIF}_m$: `28,16` (3 colunas $> 5$) $\to$ **`3,50`** (**0 colunas $> 5$**)
+    - Número de condição $\kappa$: `162,04` (moderada) $\to$ **`17,98 < 100`** (**não significativa**)
+    - Ajuste preservado: $\text{QMRes} = 1,8805 \to 2,2435$ | $R^2_{\text{a}} = 0,9895 \to 0,9874$
+  - *Gráfico dos 12 VIFs remanescentes (linha tracejada de corte em $\text{VIF} = 5$):* todos abaixo do limite (`Comments = 3,50`; `Views = 3,15`; `Singers = 2,47`; `Year = 2,25`; `Broad:Record = 2,20`; `Lifetime = 1,98`; demais 6 colunas entre `1,30` e `1,75`).
+- **Na fala:**
+  - Explicar o descarte das outras duas vias vistas nessa disciplina: coletar mais dados não se aplica a um banco fechado, e a regressão *ridge* introduz viés na escala padronizada, impedindo os testes $t$ e $F$ exatos e a leitura direta de cada efeito mantendo as demais variáveis fixas, em milhares de curtidas.
+  - Justificar a retirada de `Length` em vez de `Comments`: excluir `Comments` quase quadruplicaria a variância residual ($\text{QMRes}$ saltaria para `7,2269` e $R^2_{\text{a}}$ cairia para `0,9596`), enquanto excluir `Length` elimina a variável com sinal invertido e derruba todos os VIFs para no máximo `3,50`.
+- **Conexão:** Com a multicolinearidade controlada, avaliamos formalmente a significância estatística dos coeficientes ao nível de 5%.
+
+---
+
+## Slide 6 — Significância global na ANOVA ($F_c = 203,52$), mas efeito parcial restrito a *Views* e *Comments*
+
+- **Tempo estimado:** 1 min 20 s
+- **Mensagem central:** Embora o modelo completo seja globalmente significativo na ANOVA exata ($F_c = 203,52$), nos testes parciais exatos ao nível de $\alpha = 5\%$ apenas *Views* e *Comments* rejeitam $H_0$, evidenciando excesso de parâmetros sem contribuição marginal significativa.
+- **Na tela:**
+  - *Título:* Significância global na ANOVA ($F_c = 203,52$), mas efeito parcial restrito a *Views* e *Comments*
+  - *Teste $F$ global exato da ANOVA (MNL, $\alpha = 5\%$, visto nessa disciplina):*
+    - $H_0: \beta_2 = \dots = \beta_{14} = 0$ | $F_c = 203,52 > F(0,95;\; 13,\; 15) = 2,4481$ ($p = 2,04 \times 10^{-14} < 0,05$) $\to$ **rejeito $H_0$**
+  - *Gráfico de barras de $|t_c|$ das 13 colunas regressoras (linha crítica $t(0,975;\; 15) = 2,1314$, visto nessa disciplina):*
+    - **Acima do corte (`rejeito H0`):** `Views` ($|t_c| = 10,063$; $p = 4,60 \times 10^{-8}$) e `Comments` ($|t_c| = 6,818$; $p = 5,81 \times 10^{-6}$)
+    - **Abaixo do corte (`não rejeito H0`):** demais 11 colunas (`Length` $2,022$; `Broad:Band` $1,933$; `Year` $1,184$; `Studio:Yes` $1,148$; `Singers` $0,991$; demais entre $0,250$ e $0,868$)
+  - *Testes $F$ parciais por SQ Extra nos blocos qualitativos (visto nessa disciplina):*
+    - `Category` ($3$ g.l.): $F_c = 0,3225 < 3,2874$ ($p = 0,8091$) $\to$ **não rejeito $H_0$**
+    - `Broadcast` ($2$ g.l.): $F_c = 1,8834 < 3,6823$ ($p = 0,1863$) $\to$ **não rejeito $H_0$**
+- **Na fala:**
+  - Explicar que, sob a suposição $\boldsymbol{\varepsilon} \sim \mathcal{N}_n(\mathbf{0}, \sigma^2 \mathbf{I}_n)$ com $n = 29$, priorizam-se as distribuições $F$ e $t$ exatas com $\text{QMRes}$ não viciado, descartando os testes qui-quadrado assintóticos ($S_1$ a $S_4$).
+  - Destacar por que `Category` e `Broadcast` precisam ser testadas em bloco via Soma de Quadrados Extra (para avaliar conjuntamente suas $k - 1$ *dummies*).
+  - Pontuar que, apesar de 8 das 10 preditoras resultarem em `não rejeito H0`, não se deve excluí-las todas de uma só vez, pois a remoção de uma variável altera os erros-padrão das remanescentes.
+- **Conexão:** A presença de múltiplos termos não significativos conduz à seleção sequencial e à validação formal do modelo reduzido.
+
+---
+
+## Slide 7 — Seleção *backward* converge a *Views + Comments* ($p = 3$), validada pelo teste $F$ parcial conjunto
+
+- **Tempo estimado:** 1 min 25 s
+- **Mensagem central:** A eliminação *backward* a partir do modelo sem multicolinearidade converge a `Likes ~ Views + Comments` ($p = 3$), e o teste $F$ parcial conjunto exato ($F_c = 1,5034$, $p = 0,2277$) confirma que as 11 colunas excluídas não têm efeito conjunto estatisticamente significativo.
+- **Na tela:**
+  - *Título:* Seleção *backward* converge a *Views + Comments* ($p = 3$), validada pelo teste $F$ parcial conjunto
+  - *Trilha das 7 remoções sequenciais ($\alpha = 5\%$, visto nessa disciplina):*
+    - `1. Pandemic` ($p = 0,9128$) $\to$ `2. Category` ($p = 0,5291$) $\to$ `3. Year` ($p = 0,7246$) $\to$ `4. Broadcast` ($p = 0,2928$) $\to$ `5. Studio` ($p = 0,2438$) $\to$ `6. Singers` ($p = 0,2509$) $\to$ `7. Lifetime` ($p = 0,0690$) $\implies$ **Ficam: `Views` e `Comments`** ($p < 0,0001$)
+  - *Comparação de critérios (visto nessa disciplina):*
+    - `Completo` ($p = 14$, $15$ g.l.): $\text{QMRes} = 1,8805$ | $R^2_{\text{Aj}} = 0,9895$ | $C_p = 14,00$ | $\text{AIC} = 111,50$ | $\text{BIC} = 132,01$ | $\text{PRESS} = \infty$ | $\text{VIF}_{\max} = 28,16$
+    - `Reduzido: Views + Comments` ($p = 3$, $26$ g.l.): $\text{QMRes} = 2,2810$ | $R^2_{\text{Aj}} = 0,9872$ | $C_p = 8,54$ | $\text{AIC} = 111,03$ | $\text{BIC} = 116,50$ | $\text{PRESS} = 411,72$ ($R^2_{\text{PRESS}} = 0,9177$) | $\text{VIF} = 1,83$
+  - *Teste $F$ parcial conjunto exato (visto nessa disciplina):*
+    - $H_0: \boldsymbol{\beta}_{\text{excluídos}} = \mathbf{0}_{11}$ | $\text{SQ Extra} = 31,0978$ ($q = 11$ g.l.) | $F_c = 1,5034 < F(0,95;\; 11,\; 15) = 2,5068$ ($p = 0,2277 > 0,05$) $\to$ **não rejeito $H_0$**
+- **Na fala:**
+  - Explicar que a cada passo do *backward* o modelo foi reajustado antes de reavaliar os testes $F$ parciais, parando quando restaram apenas `Views` e `Comments`.
+  - Esclarecer por que o Modelo Completo exibe $\text{PRESS} = \infty$: enquanto `Broadcast` está no modelo, a observação única da `Rede Record` (#22 *Spectreman*) tem $h_{22,22} = 1$, anulando o denominador $1 - h_{\ell\ell}$ do resíduo PRESS; no modelo reduzido, $R^2_{\text{PRESS}} = 91,77\%$ e $\text{BIC}$ cai de `132,01` para `116,50`.
+  - Concluir formalmente: não se rejeita $H_0$ ao nível de $\alpha = 5\%$ no teste $F$ parcial conjunto, justificando a exclusão simultânea dos 11 parâmetros em relação ao modelo completo.
+- **Conexão:** Validada a redução para *Views* e *Comments*, precisamos verificar se esse modelo atende a todas as suposições sobre os erros.
+
+---
+
+## Slide 8 — Gráficos de resíduos atendem às cinco suposições do MNL, com $|d_\ell| < 3$ e $|r_\ell| < 3$
+
+- **Tempo estimado:** 1 min 20 s
+- **Mensagem central:** Os gráficos diagnósticos de `Likes ~ Views + Comments` atendem às cinco suposições do Modelo Normal Linear — sem curvatura, formato de funil ou autocorrelação temporal —, com todos os $|d_\ell| < 3$ e $|r_\ell| < 3$.
+- **Na tela:**
+  - *Título:* Gráficos de resíduos atendem às cinco suposições do MNL, com $|d_\ell| < 3$ e $|r_\ell| < 3$
+  - *Painel 2×2 de diagnósticos gráficos (visto nessa disciplina):*
+    1. **QQ-plot normal (*R-student*):** aderência central à reta normal (desvios discretos nas pontas em `#5` e `#15`)
+    2. ***R-student* vs. $\hat{Y}_\ell$ (bandas em $\pm 3$):** dispersão em torno de zero sem funil nem curvatura parabólica
+    3. ***R-student* vs. ordem temporal de postagem:** oscilação aleatória sem ciclos ou tendências
+    4. **Regressões parciais (*Views | Comments* e *Comments | Views*):** associação linear positiva em ambas as preditoras ($\text{VIF} = 1,83$)
+  - *Resumo das padronizações (visto nessa disciplina):* $\max |d_\ell| = 2,668 < 3$ | $\max |r_\ell| = 2,726 < 3$ | No *R-student*, apenas `#15 Jiraiya` ($3,163$) e `#5 Jaspion` ($-3,103$) ultrapassam ligeiramente $\pm 3$.
+- **Na fala:**
+  - Explicar que os resíduos ordinários têm variância heterogênea $\sigma^2(1 - h_{\ell\ell})$, motivando o uso dos resíduos padronizados e especialmente do *R-student* (estudentizado externamente), seguindo estritamente os métodos gráficos vistos nessa disciplina (sem importar testes externos).
+  - Pontuar que os gráficos de *R-student* contra as oito variáveis excluídas (fora da tela) também não exibem padrões sistemáticos omitidos — confirmando a adequação da redução da Etapa 3.
+  - Diferenciar os dois pontos que tocam $\pm 3$ no *R-student*: `#15` tem o maior resíduo ordinário ($e_{15} = +4,029$ mil curtidas), enquanto `#5` tem resíduo ordinário pequeno ($e_5 = -1,047$), amplificado no denominador por $1 - h_{5,5} = 0,066$.
+- **Conexão:** Como `#5` e `#15` tocam a faixa de $\pm 3$ no *R-student*, investigamos em seguida os pontos de alavanca e as observações influentes.
+
+---
+
+## Slide 9 — `#3 RX` e `#5 Jaspion` têm alta alavancagem com $\text{Covratio} > 1$ e são mantidos com estimativas estáveis
+
+- **Tempo estimado:** 1 min 25 s
+- **Mensagem central:** Embora `#3` (*RX*) e `#5` (*Jaspion*) sejam pontos de alta alavancagem e influência, ambos pertencem legitimamente à população, melhoram a precisão ($\text{Covratio} > 1$) e devem ser mantidos, com estabilidade confirmada em análise de sensibilidade.
+- **Na tela:**
+  - *Título:* `#3 RX` e `#5 Jaspion` têm alta alavancagem com $\text{Covratio} > 1$ e são mantidos com estimativas estáveis
+  - *Tabela 1 — Observações fora dos pontos de corte (visto nessa disciplina; $n = 29$, $p = 3$):*
+    - Cortes: $h_{\ell\ell} > 0,2069$ | $D_\ell > 1$ | $|\text{Dfbetas}| > 0,3714$ | $|\text{Dffits}| > 0,6433$ | $\text{Covratio} \notin [0,6897;\; 1,3103]$
+    - `#3 RX`: $h = 0,900$ | $D = 13,289$ | $\text{Dfb}_{\text{Views}} = -6,338$; $\text{Dfb}_{\text{Comm}} = 2,744$ | $\text{Dffits} = -6,794$ | **$\text{Covratio} = 6,467 > 1$**
+    - `#5 Jaspion`: $h = 0,934$ | $D = 33,864$ | $\text{Dfb}_{\text{Views}} = 4,350$; $\text{Dfb}_{\text{Comm}} = -10,735$ | $\text{Dffits} = -11,633$ | **$\text{Covratio} = 6,369 > 1$**
+    - `#15 Jiraiya`: $h = 0,042$ | $D = 0,109$ | $\text{Dfb}_{\text{Views}} = 0,258$; $\text{Dfb}_{\text{Comm}} = -0,087$ | $\text{Dffits} = 0,664$ | $\text{Covratio} = 0,428 < 1$
+  - *Regra de conduta (visto nessa disciplina):* manter todas as 29 observações (sem erro de mensuração; pertencem à população).
+  - *Tabela 2 — Análise de sensibilidade (`Likes ~ Views + Comments`):*
+    - Amostra completa ($n = 29$): $\hat{\beta}_{\text{Views}} = 1,375 \times 10^{-5}$ ($p = 1,06 \times 10^{-17}$) | $\hat{\beta}_{\text{Comments}} = 4,892 \times 10^{-3}$ ($p = 1,60 \times 10^{-15}$)
+    - Sem `#5` ($n = 28$): $\hat{\beta}_{\text{Views}} = 1,125 \times 10^{-5}$ ($p = 2,21 \times 10^{-11}$) | $\hat{\beta}_{\text{Comments}} = 7,590 \times 10^{-3}$ ($p = 9,79 \times 10^{-9}$)
+    - Sem `#3` e `#5` ($n = 27$): $\hat{\beta}_{\text{Views}} = 1,392 \times 10^{-5}$ ($p = 3,44 \times 10^{-6}$) | $\hat{\beta}_{\text{Comments}} = 6,676 \times 10^{-3}$ ($p = 5,37 \times 10^{-6}$)
+- **Na fala:**
+  - Registrar que as outras 26 observações ficam dentro de todos os cinco pontos de corte vistos nessa disciplina.
+  - Diferenciar `#15` (baixa alavancagem $0,042$ e Cook $0,109 < 1$, tocando apenas Dffits e $\text{Covratio} < 1$ pelo maior resíduo) de `#3` e `#5`, que têm alta alavancagem por liderarem *Views* e *Comments*, mas exibem $\text{Covratio} > 1$ (aumentando a precisão das estimativas ao expandir o domínio de $\mathbf{X}$, conforme visto nessa disciplina).
+  - Aplicar a regra vista nessa disciplina: como `#3` e `#5` são videoclipes autênticos do canal, não podem ser removidos; a sensibilidade confirma que os sinais positivos e a significância a 5% de *Views* e *Comments* permanecem inalterados.
+- **Conexão:** Verificada a adequação residual e a estabilidade frente aos pontos influentes, resta responder se alguma transformação em *Likes* melhoraria o ajuste.
+
+---
+
+## Slide 10 — Perfil Box-Cox ($\hat{\lambda} = 1,109$) próximo de $\lambda = 1$: manutenção da escala original de *Likes*
+
+- **Tempo estimado:** 1 min 10 s
+- **Mensagem central:** Apesar da assimetria univariada de *Likes*, não é apropriado transformar a resposta porque *Views* e *Comments* já acompanham linearmente essa escala, concentrando $\hat{\lambda} = 1,109$ junto a $\lambda = 1$ sem ganho diagnóstico relevante na potência fracionária.
+- **Na tela:**
+  - *Título:* Perfil Box-Cox ($\hat{\lambda} = 1,109$) próximo de $\lambda = 1$: manutenção da escala original de *Likes*
+  - *Curva do perfil de log-verossimilhança Box-Cox (visto nessa disciplina; viável pois $Y_\ell > 0$):*
+    - $\hat{\lambda} = 1,109$ | IC 95% aproximado: $[1,010;\; 1,197]$
+    - Referências marcadas no eixo: $\lambda = 1$ (*sem transformação*, vizinho ao IC), $\lambda = 0,5$ ($\sqrt{Y}$) e $\lambda = 0$ ($\log Y$) distantes do máximo
+  - *Mini-tabela comparativa (`λ = 1` vs. potência fracionária `λ̂ = 1,109`):*
+    - Original ($Y = \text{Likes}$, $\lambda = 1$): $R^2_{\text{a}} = 0,9872$ | $\max |d_\ell| = 2,668$ | $\max |\text{R-student}| = 3,163$ | $\max h_{\ell\ell} = 0,934$ | $\max D_\ell = 33,86$
+    - Box-Cox ($Y^*$ com $\hat{\lambda} = 1,109$): $R^2_{\text{a}} = 0,9914$ | $\max |d_\ell| = 2,522$ | $\max |\text{R-student}| = 2,930$ | $\max h_{\ell\ell} = 0,934$ | $\max D_\ell = 8,40$ ($D_\ell > 1$ persiste)
+  - *Decisão:* manter $Y = \text{Likes}$ ($\lambda = 1$, sem transformação, conforme visto nessa disciplina).
+- **Na fala:**
+  - Explicar por que $\sqrt{Y}$ ($\lambda = 0,5$) e $\log Y$ ($\lambda = 0$), que seriam esperadas se a assimetria de *Likes* trouxesse variância não constante ou curvatura, ficam longe do perfil de verossimilhança: *Views* e *Comments* já acompanham linearmente a escala de *Likes*.
+  - Antecipar a pergunta aberta pelo detalhe ampliado da curva: a rigor, $\lambda = 1$ fica $0,010$ abaixo do limite inferior do IC ($1,010$), isto é, tecnicamente fora do intervalo, mas colado a ele; por isso a decisão não se apoia apenas no IC, e sim na comparação da mini-tabela, que mostra se a potência $\hat{\lambda} = 1,109$ compensa a perda de interpretação.
+  - Comentar que, nos gráficos de resíduos reajustados (fora da tela), o padrão visual de dispersão permanece praticamente inalterado, a alavancagem de `#3` e `#5` não muda (pois depende apenas de $\mathbf{X}$) e $D_\ell > 1$ continua presente, não justificando perder a interpretação direta em milhares de curtidas por uma potência fracionária sem significado prático (visto nessa disciplina).
+- **Conexão:** Confirmada a adequação na escala original, apresentamos a equação final, sua inferência exata e a leitura dos efeitos mantendo a outra variável fixa.
+
+---
+
+## Slide 11 — Modelo final na escala original: inferência exata e efeitos de *Views* e *Comments* mantendo a outra fixa
+
+- **Tempo estimado:** 1 min 30 s
+- **Mensagem central:** A equação linear final na escala original combina elevado ajuste ($R^2_{\text{a}} = 98,72\%$, $R^2_{\text{PRESS}} = 91,77\%$) com leitura direta dos coeficientes de *Views* e *Comments*, reservando ao intercepto apenas papel de ajuste posicional do plano.
+- **Na tela:**
+  - *Título:* Modelo final na escala original: inferência exata e efeitos de *Views* e *Comments* mantendo a outra fixa
+  - *Equação estimada (EMQ, visto nessa disciplina):*
+    $$\widehat{\text{Likes}}_\ell = 1,6035 + 0,00001375\,\text{Views}_\ell + 0,004892\,\text{Comments}_\ell$$
+  - *Tabela — Inferência exata via $t(26)$ ($t_{0,975;\; 26} = 2,0555$, $\alpha = 5\%$; visto nessa disciplina):*
+    - **Intercepto ($\beta_1$):** $\hat{\beta}_1 = 1,6035$ | $\text{EP} = 0,3616$ | $t_c = 4,434$ | $p = 0,00015$ | $\text{IC}_{95\%}: [0,8601;\; 2,3469]$ | `rejeito H0` *(ajuste posicional do plano; $(0, 0)$ fora do domínio observado)*
+    - **`Views` ($\beta_2$):** $\hat{\beta}_2 = 1,375 \times 10^{-5}$ | $\text{EP} = 6,624 \times 10^{-7}$ | $t_c = 20,750$ | $p = 1,06 \times 10^{-17}$ | $\text{IC}_{95\%}: [1,238 \times 10^{-5};\; 1,511 \times 10^{-5}]$ | `rejeito H0` | **Escala prática:** $+1,3745$ mil *Likes* ($\text{IC}_{95\%}: [1,2383;\; 1,5107]$ mil) por $+100.000$ *Views*, *Comments* constante
+    - **`Comments` ($\beta_3$):** $\hat{\beta}_3 = 4,892 \times 10^{-3}$ | $\text{EP} = 2,900 \times 10^{-4}$ | $t_c = 16,870$ | $p = 1,60 \times 10^{-15}$ | $\text{IC}_{95\%}: [4,296 \times 10^{-3};\; 5,489 \times 10^{-3}]$ | `rejeito H0` | **Escala prática:** $+0,4892$ mil *Likes* ($\text{IC}_{95\%}: [0,4296;\; 0,5489]$ mil) por $+100$ *Comments*, *Views* constante
+  - *Gráfico Observado vs. Predito (visto nessa disciplina):* pontos alinhados à reta $y = x$ ($\hat{Y}_\ell \in [2,785;\; 58,001]$ mil vs. observado $[1,80;\; 57,00]$ mil), com rótulos de `#3 RX`, `#5 Jaspion` e `#15 Jiraiya` e quadro de ajuste: $R^2 = 98,81\%$ | $R^2_{\text{a}} = 98,72\%$ | $R^2_{\text{PRESS}} = 91,77\%$.
+- **Na fala:**
+  - Apresentar a leitura de cada efeito mantendo a outra variável fixa (visto nessa disciplina) em linguagem estritamente associativa (estudo observacional): mantendo *Comments* constante, $+100.000$ visualizações associam-se a um aumento médio condicional estimado de $1,3745$ mil curtidas ($\approx 1.375$ curtidas); mantendo *Views* constante, $+100$ comentários associam-se a $+0,4892$ mil curtidas ($\approx 489$ curtidas).
+  - Ressaltar a cautela de domínio do intercepto (visto nessa disciplina): como a amostra observa $\text{Views} \in [29.358;\; 3.029.958]$ e $\text{Comments} \in [148;\; 7.165]$, o ponto $(0, 0)$ constitui extrapolação, de modo que $\hat{\beta}_1 = 1,6035$ não deve ser interpretado literalmente como curtidas de um vídeo sem visualizações.
+  - Registrar a ANOVA global exata (visto nessa disciplina): $F_c = 1.084,00 > F(0,95;\; 2,\; 26) = 3,3690$ ($p < 2,2 \times 10^{-16}$, rejeita-se $H_0$ ao nível de $\alpha = 5\%$), com $\text{QMRes} = 2,2810$ ($\sqrt{\text{QMRes}} = 1,5103$ mil curtidas) e $\text{IC}_{95\%}(\sigma^2) = [1,4162;\; 4,2184]$ via $\chi^2_{26}$.
+- **Conexão:** Com o modelo final estimado e interpretado, encerramos articulando a parcimônia e a validação substantiva alcançadas com as cautelas metodológicas próprias de $n = 29$.
+
+---
+
+## Slide 12 — De 22 colunas a *Views + Comments* ($p = 3$): validação substantiva e fronteiras de leitura em $n = 29$
+
+- **Tempo estimado:** 1 min 30 s
+- **Mensagem central:** Partindo de 22 colunas em $n = 29$, o rigor sequencial entregou um modelo parcimonioso e validado (`Views + Comments`, $p = 3$, $26$ g.l.) que cumpre os quatro critérios substantivos vistos nessa disciplina, desde que lido dentro dos limites observacionais e amostrais do conjunto.
+- **Na tela:**
+  - *Título:* De 22 colunas a *Views + Comments* ($p = 3$): validação substantiva e fronteiras de leitura em $n = 29$
+  - *Bloco 1 — Parcimônia e validação substantiva (visto nessa disciplina):*
+    - **Trajetória dimensional:** `22 colunas` $\to$ `10 preditoras` ($p = 14$, $15$ g.l.) $\to$ `Sem Length` ($p = 13$, $16$ g.l.) $\to$ **`Views + Comments`** ($p = 3$, $26$ g.l. residuais; $\text{VIF} = 1,83 \le 5$; $\kappa = 5,11 < 100$)
+    - **1. Sinais:** positivos em *Views* e *Comments*, coerentes com alcance e engajamento ativo (sem inversão de sinal)
+    - **2. Magnitudes:** plausíveis na escala do canal ($+1,3745$ mil *Likes* por $+100.000$ *Views*; $+0,4892$ mil *Likes* por $+100$ *Comments*)
+    - **3. Estabilidade:** sinais positivos e significância a $\alpha = 5\%$ mantidos com e sem `#3 RX` e `#5 Jaspion`
+    - **4. Valores preditos:** todos os 29 estritamente positivos, $\hat{Y}_\ell \in [2,785;\; 58,001]$ mil curtidas (observados: $[1,80;\; 57,00]$ mil)
+  - *Bloco 2 — Fronteiras formais de leitura em $n = 29$:*
+    - **Composição amostral (visto nessa disciplina):** manutenção obrigatória de `#3 RX` e `#5 Jaspion` (observações legítimas da população com $\text{Covratio} > 1$)
+    - **Domínio observado (visto nessa disciplina):** validade restrita à região amostral ($\text{Views} \in [29.358;\; 3.029.958]$, $\text{Comments} \in [148;\; 7.165]$), sem extrapolação literal de $\hat{\beta}_1$ em $(0, 0)$
+    - **Delineamento observacional (visto nessa disciplina):** interpretação estritamente associativa mantendo a outra variável fixa, sem afirmação de causalidade
+- **Na fala:**
+  - Fechar o arco aberto no Slide 1: o conjunto inicial de 22 colunas para $n = 29$ vídeos exigiu filtrar redundâncias algébricas, eliminar a multicolinearidade sem introduzir viés e validar cada exclusão sob distribuições $t$ e $F$ exatas.
+  - Explicar, à luz do equilíbrio entre viés e variância (visto nessa disciplina), que reter apenas `Views` e `Comments` ($p = 3$, recuperando 26 graus de liberdade residuais) evitou o sobreajuste do modelo saturado sem perda explicativa conjunta significativa ($F_c = 1,5034$, $p = 0,2277$).
+  - Sintetizar a conclusão substantiva para a banca: nos videoclipes *tokusatsu* de Ricardo Cruz, a variabilidade de *Likes* ($R^2_{\text{a}} = 98,72\%$, $R^2_{\text{PRESS}} = 91,77\%$) é explicada por alcance (*Views*) e engajamento ativo (*Comments*), respeitadas as três fronteiras metodológicas do estudo.
+
+---
+
+# Conferência Final de Coerência da Sequência
+
+- **Duração total:** $75 + 75 + 75 + 80 + 75 + 80 + 85 + 80 + 85 + 70 + 90 + 90 = 960\text{ s} = \mathbf{16\text{ min }00\text{ s}}$ exatos, distribuídos de forma uniforme para ensaio individual de ambos os integrantes da dupla (sorteio ao vivo).
+- **Alinhamento entre títulos, mensagens e apoios:** os 12 títulos orientam a leitura diretamente para a decisão ou diagnóstico de cada slide; todos os gráficos, tabelas e quadros em **Na tela** sustentam a mensagem central sem apoios decorativos.
+- **Continuidade e ausência de saltos ou repetições indevidas:** os alertas introduzidos nos Slides 2 e 3 (`#3 RX`, `#5 Jaspion`, `#22 Spectreman` na *Rede Record* e colinearidade *Length* $\times$ *Comments*) são retomados e resolvidos nos Slides 4–5 (multicolinearidade e reespecificação), 6–7 (significância exata, $\text{PRESS} = \infty$ com *Broadcast* e teste $F$ parcial conjunto) e 8–10 (resíduos, influência com $\text{Covratio} > 1$ e Box-Cox próximo de $\lambda = 1$), culminando na inferência final (Slide 11) e no fechamento (Slide 12).
+- **Cumprimento do objetivo:** o Slide 12 fecha o desafio dimensional aberto no Slide 1 (`22 colunas → 2 preditoras` em $n = 29$), sintetiza o atendimento aos quatro critérios de validação substantiva vistos nessa disciplina e explicita as fronteiras amostrais e observacionais, atendendo à finalidade de defender a validade metodológica de cada escolha perante o professor e a turma de EST074.
+- **Rigor estatístico e aderência exclusiva ao conteúdo visto nessa disciplina:** todos os números provêm dos relatórios base (`etapa01` a `etapa05`), empregam apenas distribuições exatas ($t$, $F$, $\chi^2$) e métodos vistos nessa disciplina, com redação estritamente neutra e associativa.

@@ -1,0 +1,68 @@
+---
+title: "Roteiro da Apresentação — Exam 04 (EST074)"
+subtitle: "Modelo de Regressão Linear para Likes nos Videoclipes Tokusatsu de Ricardo Cruz"
+author: "Roteiro Base — 12 Slides Numerados (16 minutos)"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+# Briefing de Público e Finalidade
+
+- **Tema:** Apresentação do Exam 04 sobre o modelo de regressão linear para explicar *Likes* nos videoclipes *tokusatsu* de Ricardo Cruz ($n = 29$).
+- **Público:** Professor e colegas de EST074, que já dominam os métodos da disciplina e conhecem o banco de dados.
+- **Finalidade:** Validar metodologicamente cada decisão estatística até o modelo final (tratamento da multicolinearidade, seleção, diagnósticos e Box-Cox).
+- **Consumo:** Ao vivo, projetada em sala de aula, com explicação oral de 16 minutos (faixa tolerada: 14 a 18 minutos) pelo integrante sorteado.
+- **Consequência para os slides:** Contextualização enxuta, destaque visual para critérios, cortes e comparações que sustentam cada decisão, reservando detalhes operacionais para a fala.
+
+---
+
+# Síntese da Mensagem Central e do Arco
+
+- **Mensagem central:** Partindo de 22 colunas em uma amostra de $n = 29$ videoclipes, o encadeamento entre triagem estrutural, eliminação de multicolinearidade, testes exatos sob o Modelo Normal Linear e diagnósticos reduz o problema a duas dimensões complementares que explicam *Likes* na escala original: alcance (*Views*) e engajamento (*Comments*).
+- **Arco narrativo:** 12 slides numerados distribuídos de modo equilibrado entre as cinco etapas do exame (2 a 3 slides por quesito), abrindo pelo desafio dimensional ($n = 29$ vs. 22 colunas) e fechando no balanço entre parcimônia ($p = 3$) e cautelas metodológicas da amostra pequena.
+- **Distribuição exata de tempo:**
+
+| Bloco da apresentação | Slides | Duração estimada |
+| --- | :---: | :---: |
+| Abertura, triagem e análise exploratória (Quesito 1a) | 1 a 3 | 3 min 45 s |
+| Modelo completo e multicolinearidade (Quesito 1b) | 4 e 5 | 2 min 35 s |
+| Significância exata e seleção do modelo reduzido (Quesito 1c) | 6 e 7 | 2 min 45 s |
+| Resíduos, alavancagem/influência e Box-Cox (Quesito 1d) | 8 a 10 | 3 min 55 s |
+| Modelo final, interpretação e fechamento/limites (Quesito 1e) | 11 e 12 | 3 min 00 s |
+| **Total** | **12 slides** | **16 min 00 s** |
+
+---
+
+# Roteiro Detalhado Slide a Slide
+
+| Slide | Título provisório | Função na sequência | Conteúdo essencial | Conexão com o próximo |
+| --- | --- | --- | --- | --- |
+| **1** *(1m15s)* | De 22 colunas a 10 preditoras sem conflito ($n = 29$) | Abrir pelo desafio dimensional e estabelecer a matriz $\mathbf{X}$ de posto completo | **Em tela:** quadro-funil `22 → 10 preditoras` ($p = 14$, $n - p = 15$ g.l.), destacando resposta *Likes* (milhares) e motivos de exclusão (*Likesviews* derivada; *Video*, *Link* e séries; *Collected* constante; pares exatos mantendo *Lifetime*, *Length*, *Views* e *Category*). **Na fala:** explicar por que incluir pares redundantes tornaria $\mathbf{X}^\top\mathbf{X}$ singular logo na largada. | Definidas as variáveis válidas, precisamos inspecionar como elas se distribuem nos 29 vídeos. |
+| **2** *(1m15s)* | Assimetria em *Likes* e pontos remotos nas quantitativas | Caracterizar posição, dispersão e atípicos univariados (Quesito 1a — parte 1) | **Em tela:** tabela enxuta (Mín., Mediana, Média, Máx., DP, CV%) e box-plots destacando #3 *RX* (57,0 mil *Likes*; 3,03M *Views*) e #5 *Jaspion* (55,0 mil *Likes*; 753 s; 7.165 *Comments*). **Na fala:** contrastar média (12,19 mil) e mediana (7,60 mil) de *Likes* e notar que 28 dos 29 vídeos têm até 282 s, isolando #5 em *Length*. | Além das quantitativas, o comportamento das categorias e dos pares de variáveis antecipa desafios do ajuste. |
+| **3** *(1m15s)* | Desbalanceamento categórico e associações lineares com *Likes* | Completar a exploratória qualitativa e bivariada (Quesito 1a — parte 2) | **Em tela:** contagens/proporções das 4 qualitativas (sinalizando *Rede Record* com $n = 1$, vídeo #22 *Spectreman*) + dispersões de *Likes* com *Views* ($r = 0,9265$) e *Comments* ($r = 0,8899$) e par *Length* $\times$ *Comments* ($r = 0,8671$). **Na fala:** antecipar dois efeitos futuros: colinearidade puxada pelo vídeo #5 e alavancagem unitária na *Rede Record*. | Essas correlações levam diretamente ao diagnóstico de multicolinearidade no modelo completo. |
+| **4** *(1m20s)* | Modelo completo ($p = 14$): diagnóstico de multicolinearidade | Evidenciar e localizar a dependência linear entre regressores (Quesito 1b — parte 1) | **Em tela:** resumo EMQ ($\text{QMRes} = 1,8805$, $R^2_{\text{a}} = 0,9895$), gráfico de $\text{VIF}_m$ com corte em $5$ (*Comments* $= 28,16$; *Length* $= 18,64$ com $\hat{\beta} = -0,0221 < 0$; *Views* $= 6,84$), $\kappa = 162,04$ (moderada) e autovetor de $\lambda_{13} = 0,0193$. **Na fala:** apontar a inversão de sinal de *Length* e mostrar como a decomposição espectral isola o trio *Comments–Length–Views*. | Identificada a fonte da colinearidade, precisamos aplicar uma estratégia que preserve a inferência exata. |
+| **5** *(1m15s)* | Reespecificação sem *Length*: eliminação da multicolinearidade | Justificar a estratégia corretiva adotada (Quesito 1b — parte 2) | **Em tela:** comparação antes vs. depois da exclusão de *Length*: maior VIF cai de $28,16$ para $3,50$ (todos $\le 5$), $\kappa$ cai de $162,04$ para $17,98 < 100$ (não significativa) e o ajuste se mantém ($\text{QMRes} = 2,2435$, $R^2_{\text{a}} = 0,9874$). **Na fala:** justificar por que reespecificar supera *ridge* neste problema (mantém estimadores não viesados e testes $t$ e $F$ exatos). | Com a multicolinearidade controlada, avaliamos formalmente a significância estatística dos coeficientes. |
+| **6** *(1m20s)* | Testes exatos ($\alpha = 5\%$): significância restrita a *Views* e *Comments* | Avaliar significância global e parcial sob o MNL (Quesito 1c — parte 1) | **Em tela:** ANOVA global ($F_c = 203,52 > 2,4481$; rejeito $H_0$) ao lado da síntese dos testes $t$ parciais ($|t_c| > 2,1314$) e $F$ parciais em bloco (*Category*, $p = 0,8091$; *Broadcast*, $p = 0,1863$), destacando `rejeito H0` apenas para *Views* e *Comments*. **Na fala:** explicar a prioridade aos testes $t$ e $F$ exatos em $n = 29$ e a necessidade de remoção sequencial, não simultânea. | A existência de múltiplos termos não significativos conduz à seleção formal do modelo reduzido. |
+| **7** *(1m25s)* | Seleção *backward* e teste $F$ parcial conjunto ($p = 14 \to 3$) | Fundamentar e validar a redução para `Likes ~ Views + Comments` (Quesito 1c — parte 2) | **Em tela:** sequência *backward* até *Views + Comments* ($p = 3$, $n - p = 26$), indicadores de seleção ($\text{QMRes} = 2,2810$, $R^2_{\text{Aj}} = 0,9872$, $R^2_{\text{PRESS}} = 0,9177$, $\text{VIF} = 1,83$) e teste $F$ parcial conjunto exato das $q = 11$ exclusões ($F_c = 1,5034 < 2,5068$, $p = 0,2277$; não rejeito $H_0$). **Na fala:** registrar por que submodelos com *Broadcast* têm $\text{PRESS} = \infty$ ($h_{22,22} = 1$) e concluir que as 11 colunas removidas não acrescentam efeito conjunto significativo. | Validada a redução, resta verificar se o modelo reduzido cumpre todas as suposições dos erros. |
+| **8** *(1m20s)* | Análise gráfica de resíduos: verificação das cinco suposições | Comprovar adequação residual do modelo reduzido (Quesito 1d — parte 1) | **Em tela:** painel 2×2 com QQ-plot normal, *R-student* vs. $\hat{Y}_\ell$ (bandas em $\pm 3$), *R-student* vs. ordem temporal de postagem e gráficos de regressão parcial de *Views* e *Comments* (nota: todos os $|d_\ell| < 3$ e $|r_\ell| < 3$). **Na fala:** comentar a ausência de funil, curvatura e autocorrelação, e mencionar que as variáveis excluídas também não deixaram padrão residual. | Como #5 e #15 tocam a faixa de $\pm 3$ no *R-student*, examinamos alavancagem e influência por observação. |
+| **9** *(1m25s)* | Alavancagem e influência: manutenção fundamentada de *RX* e *Jaspion* | Diagnosticar pontos influentes e comprovar estabilidade (Quesito 1d — parte 2) | **Em tela:** gráficos de índice com cortes exatos ($h_{\ell\ell} > 0,2069$, $D_\ell > 1$, $|\text{Dffits}| > 0,6433$, $\text{Covratio}$ fora de $[0,6897;\; 1,3103]$) destacando #3 *RX* e #5 *Jaspion* ($\text{Covratio} > 1$) + mini-tabela de sensibilidade ($n = 29$ vs. sem #3 e #5). **Na fala:** aplicar o critério visto nessa disciplina (não excluir vídeos legítimos da população; $\text{Covratio} > 1$ indica ganho de precisão) e mostrar que os sinais e a significância a 5% permanecem estáveis. | Falta responder à última pergunta de diagnóstico: transformar *Likes* melhoraria o ajuste? |
+| **10** *(1m10s)* | Perfil Box-Cox ($\hat{\lambda} = 1,109$): manutenção da escala original | Justificar tecnicamente a não transformação da resposta (Quesito 1d — parte 3) | **Em tela:** curva de log-verossimilhança perfilada Box-Cox ($\hat{\lambda} = 1,109$, IC 95% $[1,010;\; 1,197]$) marcando $\lambda = 1$ ao lado e a distância para $\sqrt{Y}$ ($0,5$) e $\log Y$ ($0$), com resumo comparativo de resíduos ($\lambda = 1$ vs. $\hat{\lambda} = 1,109$). **Na fala:** explicar que *Views* e *Comments* já acompanham linearmente a assimetria de *Likes*, tornando desnecessário abrir mão da escala direta em milhares. | Confirmada a escala original e a validade do ajuste, passamos à interpretação do modelo final. |
+| **11** *(1m30s)* | Modelo final: inferência exata e efeitos mantendo a outra variável fixa | Apresentar equação, precisão e interpretação substantiva (Quesito 1e) | **Em tela:** $\widehat{\text{Likes}}_\ell = 1,6035 + 0,00001375\,\text{Views}_\ell + 0,004892\,\text{Comments}_\ell$, tabela com $\text{EP}$, $t_c$, valor-$p$ e IC 95% exatos via $t(26)$, mais gráfico Observado vs. Predito ($R^2 = 98,81\%$, $R^2_{\text{a}} = 98,72\%$). **Na fala:** traduzir os efeitos em unidades práticas mantendo a outra variável fixa (+1,37 mil *Likes* a cada +100 mil *Views*; +0,49 mil *Likes* a cada +100 *Comments*), sem linguagem causal. | Para encerrar, articulamos o ganho de parcimônia obtido com os limites formais da nossa amostra. |
+| **12** *(1m30s)* | Parcimônia alcançada ($p = 3$) e cautelas metodológicas em $n = 29$ | Fechar o arco pagando o desafio dimensional da abertura | **Em tela:** síntese em duas colunas — **Conquistas do modelo** (`22 colunas → 2 preditoras`, $n - p = 26$ g.l., $\text{VIF} = 1,83$, $\kappa = 5,11$, 4 critérios de validação atendidos com $\hat{Y}_\ell \in [2,79;\; 58,00]$ mil) vs. **Limites e cautelas** (manutenção obrigatória de *RX* e *Jaspion*, não extrapolação de $\hat{\beta}_1$ em $(0, 0)$ fora do domínio observado e delineamento observacional). **Na fala:** amarrar como o rigor em cada etapa evitou sobreajuste em $n = 29$ e entregou um modelo interpretável e validado. | Encerra o arco da apresentação, respondendo ao desafio dimensional aberto no Slide 1. |
+
+---
+
+# Suposições Assumidas no Roteiro
+
+- **Numeração desde o Slide 1:** a identificação da dupla e o título entram integrados ao topo do Slide 1 para cumprir a exigência de slides numerados sem gastar tempo com uma capa isolada.
+- **Preparação para o sorteio:** como o apresentador da dupla é definido por sorteio no momento da aula (`2026_3_EST074A_exam04.pdf`, p. 4), as notas de **Na fala** foram dimensionadas de forma uniforme (~70 a 90 segundos por slide) para facilitar o ensaio individual completo por ambos os integrantes.
+- **Alinhamento com os relatórios base:** todos os números, gráficos e tabelas citados nos 12 slides derivam diretamente dos relatórios `etapa01_exploratoria.Rmd` a `etapa05_modelo_final_interpretacao.Rmd` e respeitam exclusivamente os métodos vistos nessa disciplina.

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Henshin do modelo — Likes em videoclipes tokusatsu (EST074 · Exam 04)</title>
+<link rel="preload" href="fonts/ChakraPetch-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/B612-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/B612Mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport"><div id="stage" role="region" aria-roledescription="apresentação" aria-label="Apresentação">
+  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+
+  <!-- ============ SLIDE 1 ============ -->
+  <section class="slide" data-stage="Estágio 1" data-q="Quesito 1a">
+    <div class="stagetag"><span class="bar"></span>Estágio 1 · Triagem<span class="q">Quesito 1a</span></div>
+    <p class="s1-head" data-e="fade">Regressão Linear para <i>Likes</i> em Videoclipes <i>Tokusatsu</i> (EST074 — Exam 04) <span class="muted">|</span> Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)</p>
+    <h1 class="title" data-e="wipe">22 colunas para <i>n</i> = 29: a triagem evita singularidade e perda de graus de liberdade</h1>
+    <div class="content s1">
+      <svg class="s1-flow" viewBox="0 0 1736 40" preserveAspectRatio="none" aria-hidden="true"><path data-e="draw" pathLength="1" d="M10 20 H1726" stroke="#E2B33C" stroke-width="3" fill="none"/></svg>
+      <div class="s1-grid">
+        <div class="s1-start panel" data-e="fade">
+          <p class="label">22 colunas · <span class="code">2026_Ricardocruz.xlsx</span></p>
+          <p class="s1-y"><span class="muted">Desfecho (<i>Y</i>):</span> <code>Likes</code> — curtidas em milhares</p>
+          <p class="muted s1-small">(<i>n</i> = 29 vídeos, 0 ausentes)</p>
+        </div>
+        <div class="s1-filters">
+          <p class="label s1-flabel" data-e="fade">4 filtros estruturais (11 colunas removidas)</p>
+          <div class="s1-gates">
+            <div class="gate" data-e="fade"><span class="gn">1</span><p class="gt">Derivada de <i>Y</i></p><div class="out"><code>Likesviews</code></div></div>
+            <div class="gate" data-e="fade"><span class="gn">2</span><p class="gt">Constante e identificadores únicos</p><div class="out"><code>Collected</code> <span class="muted">(data única)</span>, <code>Video</code>, <code>Link</code></div></div>
+            <div class="gate" data-e="fade"><span class="gn">3</span><p class="gt">Excesso de categorias</p><div class="out"><code>Seriejp</code> / <code>Seriebr</code> / <code>Label</code><br><span class="muted">(15 séries → 14 <i>dummies</i> em <i>n</i> = 29)</span></div></div>
+            <div class="gate" data-e="fade"><span class="gn">4</span><p class="gt">Dependência linear exata<br><span class="muted">(det(<b>X</b><sup>⊤</sup><b>X</b>) = 0)</span></p><div class="out">saem <code>Posted</code>, <code>Timespan</code>, <code>Viewsub</code>, <code>Metalhero</code></div></div>
+          </div>
+        </div>
+        <div class="s1-final panel" data-e="fade">
+          <p class="label gold">Base para o modelo completo</p>
+          <p class="s1-big">10 preditoras → <i>p</i> = 14, <i>n</i> − <i>p</i> = 15 g.l.</p>
+          <p class="s1-k">Quantitativas (6)</p>
+          <p><code>Lifetime</code>, <code>Length</code>, <code>Views</code>, <code>Comments</code>, <code>Singers</code>, <code>Year</code></p>
+          <p class="s1-k">Qualitativas (4, via <i>k</i> − 1 <i>dummies</i>)</p>
+          <p><code>Studio</code> (1), <code>Pandemic</code> (1), <code>Category</code> (3), <code>Broadcast</code> (2)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 2 ============ -->
+  <section class="slide" data-stage="Estágio 1" data-q="Quesito 1a">
+    <div class="stagetag"><span class="bar"></span>Estágio 1 · Exploratória<span class="q">Quesito 1a</span></div>
+    <h1 class="title" data-e="wipe">Alta dispersão em <i>Likes</i>, <i>Views</i> e <i>Comments</i> e isolamento de <i>Length</i> no vídeo #5</h1>
+    <div class="content s2">
+      <div class="s2-plots"><svg id="c-box" width="1000" height="690" role="img" aria-label="Box-plots de Likes, Views, Comments e Length com média marcada e atípicos #3 RX e #5 Jaspion"></svg></div>
+      <div class="s2-side">
+        <p class="label" data-e="fade">Tabela descritiva enxuta (<i>n</i> = 29)</p>
+        <table class="t s2-tab" data-e="fade">
+          <thead><tr><th></th><th>Mín.</th><th>Mediana</th><th>Média</th><th>Máx.</th><th>CV</th></tr></thead>
+          <tbody>
+            <tr><td><code>Likes</code> <span class="muted">(mil)</span></td><td class="n">1,80</td><td class="n">7,60</td><td class="n gold">12,19</td><td class="n">57,00</td><td class="n">109,70%</td></tr>
+            <tr><td><code>Views</code></td><td class="n">29.358</td><td class="n">248.648</td><td class="n gold">416.335</td><td class="n">3.029.958</td><td class="n">139,90%</td></tr>
+            <tr><td><code>Comments</code></td><td class="n">148</td><td class="n">657</td><td class="n gold">993</td><td class="n">7.165</td><td class="n">133,92%</td></tr>
+            <tr><td><code>Length</code> <span class="muted">(s)</span></td><td class="n">162</td><td class="n">217</td><td class="n gold">236</td><td class="n">753</td><td class="n">43,32%</td></tr>
+          </tbody>
+        </table>
+        <div class="panel s2-note" data-e="fade"><p class="label">Nota de leitura</p><p>28 dos 29 vídeos têm duração entre 162 s e 282 s.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 3 ============ -->
+  <section class="slide" data-stage="Estágio 1" data-q="Quesito 1a">
+    <div class="stagetag"><span class="bar"></span>Estágio 1 · Exploratória<span class="q">Quesito 1a</span></div>
+    <h1 class="title" data-e="wipe">Categoria única na <i>Rede Record</i>, colinearidade <i>Length</i> × <i>Comments</i> e relação linear com <i>Views</i> e <i>Comments</i></h1>
+    <div class="content s3">
+      <div class="s3-waffle">
+        <p class="label" data-e="fade">Resumo das 4 qualitativas (<i>n</i> = 29) · 1 quadrado = 1 vídeo</p>
+        <div id="c-waffle"></div>
+      </div>
+      <div class="s3-scatters">
+        <p class="label" data-e="fade">3 gráficos de dispersão essenciais</p>
+        <svg id="c-scat" width="1736" height="430" role="img" aria-label="Dispersões Likes por Views, Likes por Comments e Length por Comments"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 4 ============ -->
+  <section class="slide" data-stage="Estágio 2" data-q="Quesito 1b">
+    <div class="stagetag"><span class="bar"></span>Estágio 2 · Multicolinearidade<span class="q">Quesito 1b</span></div>
+    <h1 class="title" data-e="wipe">No modelo completo (<i>p</i> = 14), <i>Comments</i>, <i>Length</i> e <i>Views</i> excedem VIF &gt; 5 em dependência trivariada</h1>
+    <div class="content s4">
+      <p class="strip panel s4-strip" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Ajuste EMQ (<i>n</i> = 29, <i>p</i> = 14, <i>n</i> − <i>p</i> = 15 g.l.)</span> SQRes = 28,21 · QMRes = 1,8805 · <i>R</i><sup>2</sup> = 0,9944 · <i>R</i><sup>2</sup><sub>a</sub> = 0,9895 · <span class="red">Sinal invertido: <span class="gk">β̂</span><sub>Length</sub> = −0,0221 (vs. <i>r</i> = +0,5879)</span></p>
+      <div class="s4-row">
+        <div class="s4-vif">
+          <p class="label" data-e="fade">13 VIFs · escala de tamanho unitário · corte em VIF = 5</p>
+          <svg id="c-vif1" width="1000" height="560" role="img" aria-label="Barras dos 13 VIFs do modelo completo"></svg>
+        </div>
+        <div class="s4-eig panel" data-e="fade">
+          <p class="label">Decomposição espectral de <b>X</b><sup>*⊤</sup><b>X</b><sup>*</sup> <span style="text-transform:none;letter-spacing:0">(visto nessa disciplina)</span></p>
+          <p class="s4-lam"><span class="gk">λ</span><sub>max</sub> = 3,1273 · <span class="gk">λ</span><sub>13</sub> = 0,0193 · <span class="gk">κ</span> = 162,04</p>
+          <p class="muted s4-small">100 &lt; <span class="gk">κ</span> &lt; 1.000: multicolinearidade moderada</p>
+          <p class="label" style="margin-top:20px">Autovetor de <span class="gk" style="text-transform:none">λ</span><sub>13</sub></p>
+          <svg id="c-eig" width="560" height="200" role="img" aria-label="Pesos do autovetor: Length +0,5817, Views +0,3045, Comments −0,7301"></svg>
+          <p class="s4-eq">0,5817 Length<sup>*</sup> + 0,3045 Views<sup>*</sup> − 0,7301 Comments<sup>*</sup> ≈ 0</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 5 ============ -->
+  <section class="slide" data-stage="Estágio 2" data-q="Quesito 1b">
+    <div class="stagetag"><span class="bar"></span>Estágio 2 · Correção<span class="q">Quesito 1b</span></div>
+    <h1 class="title" data-e="wipe">Reespecificação sem <i>Length</i> zera VIFs &gt; 5 e mantém inferência não viesada</h1>
+    <div class="content s4">
+      <p class="strip panel s4-strip" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Estratégia adotada (visto nessa disciplina)</span> reespecificação por eliminação do regressor redundante <code>Length</code> (<i>p</i> = 14 → 13, <i>n</i> − <i>p</i> = 16 g.l.)</p>
+      <div class="s4-row">
+        <div class="s4-vif">
+          <p class="label" data-e="fade">12 VIFs remanescentes · mesma escala · corte em VIF = 5</p>
+          <svg id="c-vif2" width="1000" height="560" role="img" aria-label="Barras dos 12 VIFs após retirar Length, todos abaixo de 5"></svg>
+        </div>
+        <div class="s5-ab panel" data-e="fade">
+          <p class="label gold">Antes vs. Depois <span style="text-transform:none;letter-spacing:0" class="muted">(Modelo Completo → Sem <code>Length</code>)</span></p>
+          <div class="ab" data-e="fade"><p class="abk">Maior VIF<sub>m</sub></p><p class="abv"><span class="muted">28,16 (3 colunas &gt; 5)</span> → <b class="gold">3,50</b> <b class="gold">(0 colunas &gt; 5)</b></p></div>
+          <div class="ab" data-e="fade"><p class="abk">Número de condição <span class="gk">κ</span></p><p class="abv"><span class="muted">162,04 (moderada)</span> → <b class="gold">17,98 &lt; 100</b> <b class="gold">(não significativa)</b></p></div>
+          <div class="ab" data-e="fade"><p class="abk">Ajuste preservado</p><p class="abv">QMRes = 1,8805 → 2,2435<br><i>R</i><sup>2</sup><sub>a</sub> = 0,9895 → 0,9874</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 6 ============ -->
+  <section class="slide" data-stage="Estágio 3" data-q="Quesito 1c">
+    <div class="stagetag"><span class="bar"></span>Estágio 3 · Significância<span class="q">Quesito 1c</span></div>
+    <h1 class="title" data-e="wipe">Significância global na ANOVA (<i>F</i><sub>c</sub> = 203,52), mas efeito parcial restrito a <i>Views</i> e <i>Comments</i></h1>
+    <div class="content s6">
+      <div class="panel s6-anova" data-e="fade">
+        <p class="label">Teste <i>F</i> global exato da ANOVA (MNL, <span class="gk" style="text-transform:none">α</span> = 5%, visto nessa disciplina)</p>
+        <p class="s6-h"><i>H</i><sub>0</sub>: <span class="gk">β</span><sub>2</sub> = … = <span class="gk">β</span><sub>14</sub> = 0 &nbsp;|&nbsp; <i>F</i><sub>c</sub> = 203,52 &gt; <i>F</i>(0,95; 13, 15) = 2,4481 (<i>p</i> = 2,04 × 10<sup>−14</sup> &lt; 0,05) → <span class="verdict rej">rejeito H<sub>0</sub></span></p>
+      </div>
+      <div class="s6-row">
+        <div>
+          <p class="label" data-e="fade">|<i>t</i><sub>c</sub>| das 13 colunas regressoras · linha crítica <i>t</i>(0,975; 15) = 2,1314</p>
+          <svg id="c-t" width="1080" height="520" role="img" aria-label="Barras de |t_c|: só Views e Comments acima da linha crítica"></svg>
+        </div>
+        <div class="s6-side">
+          <div class="panel" data-e="fade">
+            <p class="label">Acima do corte · <span class="gold">rejeito H<sub>0</sub></span></p>
+            <p><code>Views</code> (|<i>t</i><sub>c</sub>| = 10,063; <i>p</i> = 4,60 × 10<sup>−8</sup>)<br><code>Comments</code> (|<i>t</i><sub>c</sub>| = 6,818; <i>p</i> = 5,81 × 10<sup>−6</sup>)</p>
+            <p class="label" style="margin-top:14px">Abaixo do corte · não rejeito H<sub>0</sub></p>
+            <p class="muted">demais 11 colunas</p>
+          </div>
+          <div class="panel" data-e="fade">
+            <p class="label">Testes <i>F</i> parciais por SQ Extra (blocos qualitativos)</p>
+            <p><code>Category</code> (3 g.l.): <i>F</i><sub>c</sub> = 0,3225 &lt; 3,2874 (<i>p</i> = 0,8091) → <span class="verdict nrej">não rejeito H<sub>0</sub></span></p>
+            <p><code>Broadcast</code> (2 g.l.): <i>F</i><sub>c</sub> = 1,8834 &lt; 3,6823 (<i>p</i> = 0,1863) → <span class="verdict nrej">não rejeito H<sub>0</sub></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 7 ============ -->
+  <section class="slide" data-stage="Estágio 3" data-q="Quesito 1c">
+    <div class="stagetag"><span class="bar"></span>Estágio 3 · Seleção<span class="q">Quesito 1c</span></div>
+    <h1 class="title" data-e="wipe">Seleção <i>backward</i> converge a <i>Views + Comments</i> (<i>p</i> = 3), validada pelo teste <i>F</i> parcial conjunto</h1>
+    <div class="content s7">
+      <p class="label" data-e="fade">Trilha das 7 remoções sequenciais (<span class="gk" style="text-transform:none">α</span> = 5%, visto nessa disciplina)</p>
+      <div class="s7-trail">
+        <div class="chip" data-e="chip"><b>1. Pandemic</b><span><i>p</i> = 0,9128</span></div>
+        <div class="chip" data-e="chip"><b>2. Category</b><span><i>p</i> = 0,5291</span></div>
+        <div class="chip" data-e="chip"><b>3. Year</b><span><i>p</i> = 0,7246</span></div>
+        <div class="chip" data-e="chip"><b>4. Broadcast</b><span><i>p</i> = 0,2928</span></div>
+        <div class="chip" data-e="chip"><b>5. Studio</b><span><i>p</i> = 0,2438</span></div>
+        <div class="chip" data-e="chip"><b>6. Singers</b><span><i>p</i> = 0,2509</span></div>
+        <div class="chip" data-e="chip"><b>7. Lifetime</b><span><i>p</i> = 0,0690</span></div>
+        <div class="s7-arrow" data-e="fade">⟹</div>
+        <div class="s7-final" data-e="henshin"><p class="label gold">Ficam</p><p class="s7-vc metal">Views e Comments</p><p class="muted">(<i>p</i> &lt; 0,0001)</p></div>
+      </div>
+      <p class="label" data-e="fade" style="margin-top:28px">Comparação de critérios (visto nessa disciplina)</p>
+      <table class="t s7-tab" data-e="fade">
+        <thead><tr><th>Modelo</th><th><i>p</i> (g.l.)</th><th>QMRes</th><th><i>R</i><sup>2</sup><sub>Aj</sub></th><th><i>C</i><sub>p</sub></th><th>AIC</th><th>BIC</th><th>PRESS</th><th>VIF</th></tr></thead>
+        <tbody>
+          <tr><td>Completo</td><td class="n">14 (15)</td><td class="n">1,8805</td><td class="n">0,9895</td><td class="n">14,00</td><td class="n">111,50</td><td class="n">132,01</td><td class="n red">∞</td><td class="n red">28,16</td></tr>
+          <tr class="hi"><td><b class="gold">Reduzido: Views + Comments</b></td><td class="n">3 (26)</td><td class="n">2,2810</td><td class="n">0,9872</td><td class="n">8,54</td><td class="n">111,03</td><td class="n">116,50</td><td class="n">411,72 <span class="muted">(<i>R</i><sup>2</sup><sub>PRESS</sub> = 0,9177)</span></td><td class="n">1,83</td></tr>
+        </tbody>
+      </table>
+      <div class="panel s7-f" data-e="fade">
+        <p class="label">Teste <i>F</i> parcial conjunto exato (visto nessa disciplina)</p>
+        <p><i>H</i><sub>0</sub>: <b><span class="gk">β</span></b><sub>excluídos</sub> = <b>0</b><sub>11</sub> &nbsp;|&nbsp; SQ Extra = 31,0978 (<i>q</i> = 11 g.l.) &nbsp;|&nbsp; <i>F</i><sub>c</sub> = 1,5034 &lt; <i>F</i>(0,95; 11, 15) = 2,5068 (<i>p</i> = 0,2277 &gt; 0,05) → <span class="verdict nrej">não rejeito H<sub>0</sub></span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 8 ============ -->
+  <section class="slide" data-stage="Estágio 4" data-q="Quesito 1d">
+    <div class="stagetag"><span class="bar"></span>Estágio 4 · Resíduos<span class="q">Quesito 1d</span></div>
+    <h1 class="title" data-e="wipe">Gráficos de resíduos atendem às cinco suposições do MNL, com |<i>d</i><sub>ℓ</sub>| &lt; 3 e |<i>r</i><sub>ℓ</sub>| &lt; 3</h1>
+    <div class="content s8">
+      <svg id="c-res" width="1736" height="640" role="img" aria-label="Painel 2 por 2: QQ-plot, R-student versus ajustados, R-student versus ordem de postagem e regressões parciais"></svg>
+      <p class="strip panel s8-strip" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Resumo das padronizações</span> max |<i>d</i><sub>ℓ</sub>| = 2,668 &lt; 3 · max |<i>r</i><sub>ℓ</sub>| = 2,726 &lt; 3 · No <i>R-student</i>, apenas <span class="gold"><code>#15 Jiraiya</code> (3,163)</span> e <span class="gold"><code>#5 Jaspion</code> (−3,103)</span> ultrapassam ligeiramente ±3.</p>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 9 ============ -->
+  <section class="slide" data-stage="Estágio 4" data-q="Quesito 1d">
+    <div class="stagetag"><span class="bar"></span>Estágio 4 · Influência<span class="q">Quesito 1d</span></div>
+    <h1 class="title" data-e="wipe"><code class="tcode">#3 RX</code> e <code class="tcode">#5 Jaspion</code> têm alta alavancagem com Covratio &gt; 1 e são mantidos com estimativas estáveis</h1>
+    <div class="content s9">
+      <p class="label" data-e="fade">Tabela 1 — Observações fora dos pontos de corte (visto nessa disciplina; <i>n</i> = 29, <i>p</i> = 3)</p>
+      <table class="t s9-t1" data-e="fade">
+        <thead>
+          <tr><th>Observação</th><th><i>h</i><sub>ℓℓ</sub></th><th><i>D</i><sub>ℓ</sub></th><th>Dfb<sub>Views</sub></th><th>Dfb<sub>Comm</sub></th><th>Dffits</th><th>Covratio</th></tr>
+          <tr class="cuts"><td class="muted">Cortes</td><td class="n muted">&gt; 0,2069</td><td class="n muted">&gt; 1</td><td class="n muted" colspan="2">|Dfbetas| &gt; 0,3714</td><td class="n muted">|·| &gt; 0,6433</td><td class="n muted">∉ [0,6897; 1,3103]</td></tr>
+        </thead>
+        <tbody>
+          <tr data-e="fade"><td><code>#3 RX</code></td><td class="n alert">0,900</td><td class="n alert">13,289</td><td class="n alert">−6,338</td><td class="n alert">2,744</td><td class="n alert">−6,794</td><td class="n boon">6,467 &gt; 1</td></tr>
+          <tr data-e="fade"><td><code>#5 Jaspion</code></td><td class="n alert">0,934</td><td class="n alert">33,864</td><td class="n alert">4,350</td><td class="n alert">−10,735</td><td class="n alert">−11,633</td><td class="n boon">6,369 &gt; 1</td></tr>
+          <tr data-e="fade"><td><code>#15 Jiraiya</code></td><td class="n">0,042</td><td class="n">0,109</td><td class="n">0,258</td><td class="n">−0,087</td><td class="n alert">0,664</td><td class="n alert">0,428 &lt; 1</td></tr>
+        </tbody>
+      </table>
+      <p class="s9-rule panel" data-e="fade"><span class="label" style="display:inline;margin-right:10px">Regra de conduta (visto nessa disciplina)</span> manter todas as 29 observações (sem erro de mensuração; pertencem à população).</p>
+      <p class="label" data-e="fade">Tabela 2 — Análise de sensibilidade (<code style="text-transform:none;letter-spacing:0">Likes ~ Views + Comments</code>)</p>
+      <table class="t s9-t2" data-e="fade">
+        <thead><tr><th>Amostra</th><th><span class="gk">β̂</span><sub>Views</sub></th><th><i>p</i></th><th><span class="gk">β̂</span><sub>Comments</sub></th><th><i>p</i></th></tr></thead>
+        <tbody>
+          <tr><td>Amostra completa (<i>n</i> = 29)</td><td class="n">1,375 × 10<sup>−5</sup></td><td class="n">1,06 × 10<sup>−17</sup></td><td class="n">4,892 × 10<sup>−3</sup></td><td class="n">1,60 × 10<sup>−15</sup></td></tr>
+          <tr><td>Sem <code>#5</code> (<i>n</i> = 28)</td><td class="n">1,125 × 10<sup>−5</sup></td><td class="n">2,21 × 10<sup>−11</sup></td><td class="n">7,590 × 10<sup>−3</sup></td><td class="n">9,79 × 10<sup>−9</sup></td></tr>
+          <tr><td>Sem <code>#3</code> e <code>#5</code> (<i>n</i> = 27)</td><td class="n">1,392 × 10<sup>−5</sup></td><td class="n">3,44 × 10<sup>−6</sup></td><td class="n">6,676 × 10<sup>−3</sup></td><td class="n">5,37 × 10<sup>−6</sup></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 10 ============ -->
+  <section class="slide" data-stage="Estágio 4" data-q="Quesito 1d">
+    <div class="stagetag"><span class="bar"></span>Estágio 4 · Transformação<span class="q">Quesito 1d</span></div>
+    <h1 class="title" data-e="wipe">Perfil Box-Cox (<span class="gk">λ̂</span> = 1,109) próximo de <span class="gk">λ</span> = 1: manutenção da escala original de <i>Likes</i></h1>
+    <div class="content s10">
+      <p class="label" data-e="fade">Curva do perfil de log-verossimilhança Box-Cox (visto nessa disciplina; viável pois <i>Y</i><sub>ℓ</sub> &gt; 0) · <span class="gk gold" style="text-transform:none">λ̂</span> <span class="gold">= 1,109 | IC 95% aproximado: [1,010; 1,197]</span></p>
+      <div class="s10-row">
+        <svg id="c-bc" width="1060" height="440" role="img" aria-label="Perfil de log-verossimilhança Box-Cox com marcos em lambda 0, 0,5 e 1"></svg>
+        <div class="s10-zoom panel" data-e="fade">
+          <p class="label">Detalhe ampliado · <span class="gk" style="text-transform:none">λ</span> de 0,95 a 1,25</p>
+          <svg id="c-bcz" width="600" height="350" role="img" aria-label="Detalhe: lambda igual a 1 imediatamente abaixo do limite inferior do IC, 1,010"></svg>
+        </div>
+      </div>
+      <table class="t s10-tab" data-e="fade">
+        <thead><tr><th>Mini-tabela comparativa</th><th><i>R</i><sup>2</sup><sub>a</sub></th><th>max |<i>d</i><sub>ℓ</sub>|</th><th>max |R-student|</th><th>max <i>h</i><sub>ℓℓ</sub></th><th>max <i>D</i><sub>ℓ</sub></th></tr></thead>
+        <tbody>
+          <tr class="hi"><td>Original (<i>Y</i> = Likes, <span class="gk">λ</span> = 1)</td><td class="n">0,9872</td><td class="n">2,668</td><td class="n">3,163</td><td class="n">0,934</td><td class="n">33,86</td></tr>
+          <tr><td>Box-Cox (<i>Y</i><sup>*</sup> com <span class="gk">λ̂</span> = 1,109)</td><td class="n">0,9914</td><td class="n">2,522</td><td class="n">2,930</td><td class="n">0,934</td><td class="n">8,40 <span class="muted">(<i>D</i><sub>ℓ</sub> &gt; 1 persiste)</span></td></tr>
+        </tbody>
+      </table>
+      <p class="s10-dec" data-e="fade"><span class="verdict rej">Decisão:</span> manter <i>Y</i> = Likes (<span class="gk">λ</span> = 1, sem transformação, conforme visto nessa disciplina).</p>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 11 ============ -->
+  <section class="slide" data-stage="Estágio 5" data-q="Quesito 1e">
+    <div class="stagetag"><span class="bar"></span>Estágio 5 · Modelo final<span class="q">Quesito 1e</span></div>
+    <h1 class="title" data-e="wipe">Modelo final na escala original: inferência exata e efeitos de <i>Views</i> e <i>Comments</i> mantendo a outra fixa</h1>
+    <div class="content s11">
+      <div class="s11-top">
+        <div class="s11-eq" data-e="wipe">
+          <p class="label">Equação estimada (EMQ, visto nessa disciplina)</p>
+          <p class="eq"><span class="hatw">Likes</span><sub>ℓ</sub> = 1,6035 + 0,00001375 <span class="cv">Views</span><sub>ℓ</sub> + 0,004892 <span class="cc">Comments</span><sub>ℓ</sub></p>
+        </div>
+        <div class="s11-plot" data-e="fade">
+          <svg id="c-op" width="600" height="300" role="img" aria-label="Observado versus predito com reta y igual a x"></svg>
+        </div>
+      </div>
+      <p class="label" data-e="fade">Inferência exata via <i>t</i>(26) (<i>t</i><sub>0,975; 26</sub> = 2,0555, <span class="gk" style="text-transform:none">α</span> = 5%; visto nessa disciplina)</p>
+      <table class="t s11-tab" data-e="fade">
+        <thead><tr><th>Parâmetro</th><th>Estimativa</th><th>EP</th><th><i>t</i><sub>c</sub></th><th><i>p</i></th><th>IC<sub>95%</sub></th><th>Decisão</th><th class="prat">Escala prática</th></tr></thead>
+        <tbody>
+          <tr><td><b>Intercepto</b> (<span class="gk">β</span><sub>1</sub>)<br><span class="muted s11-note">ajuste posicional do plano; (0, 0) fora do domínio observado</span></td><td class="n">1,6035</td><td class="n">0,3616</td><td class="n">4,434</td><td class="n">0,00015</td><td class="n">[0,8601; 2,3469]</td><td class="verdict rej">rejeito H<sub>0</sub></td><td class="prat muted">—</td></tr>
+          <tr><td><b class="cv">Views</b> (<span class="gk">β</span><sub>2</sub>)</td><td class="n">1,375 × 10<sup>−5</sup></td><td class="n">6,624 × 10<sup>−7</sup></td><td class="n">20,750</td><td class="n">1,06 × 10<sup>−17</sup></td><td class="n">[1,238; 1,511] × 10<sup>−5</sup></td><td class="verdict rej">rejeito H<sub>0</sub></td><td class="prat"><b>+1,3745 mil</b> <i>Likes</i> [1,2383; 1,5107] por +100.000 <i>Views</i>, <i>Comments</i> constante</td></tr>
+          <tr><td><b class="cc">Comments</b> (<span class="gk">β</span><sub>3</sub>)</td><td class="n">4,892 × 10<sup>−3</sup></td><td class="n">2,900 × 10<sup>−4</sup></td><td class="n">16,870</td><td class="n">1,60 × 10<sup>−15</sup></td><td class="n">[4,296; 5,489] × 10<sup>−3</sup></td><td class="verdict rej">rejeito H<sub>0</sub></td><td class="prat"><b>+0,4892 mil</b> <i>Likes</i> [0,4296; 0,5489] por +100 <i>Comments</i>, <i>Views</i> constante</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 12 ============ -->
+  <section class="slide" data-stage="Fechamento" data-q="Quesito 1e">
+    <div class="stagetag"><span class="bar"></span>Forma final<span class="q">Fechamento</span></div>
+    <h1 class="title" data-e="wipe">De 22 colunas a <i>Views + Comments</i> (<i>p</i> = 3): validação substantiva e fronteiras de leitura em <i>n</i> = 29</h1>
+    <div class="content s12">
+      <div class="s12-col" data-e="fade">
+        <p class="label gold">Bloco 1 — Parcimônia e validação substantiva (visto nessa disciplina)</p>
+        <p class="s12-traj"><b>Trajetória dimensional:</b> <code>22 colunas</code> → <code>10 preditoras</code> (<i>p</i> = 14, 15 g.l.) → <code>Sem Length</code> (<i>p</i> = 13, 16 g.l.) → <b class="metal s12-final">Views + Comments</b> (<i>p</i> = 3, 26 g.l. residuais; VIF = 1,83 ≤ 5; <span class="gk">κ</span> = 5,11 &lt; 100)</p>
+        <ol class="s12-list">
+          <li><b>Sinais:</b> positivos em <i>Views</i> e <i>Comments</i>, coerentes com alcance e engajamento ativo (sem inversão de sinal)</li>
+          <li><b>Magnitudes:</b> plausíveis na escala do canal (+1,3745 mil <i>Likes</i> por +100.000 <i>Views</i>; +0,4892 mil <i>Likes</i> por +100 <i>Comments</i>)</li>
+          <li><b>Estabilidade:</b> sinais positivos e significância a <span class="gk">α</span> = 5% mantidos com e sem <code>#3 RX</code> e <code>#5 Jaspion</code></li>
+          <li><b>Valores preditos:</b> todos os 29 estritamente positivos, <i>Ŷ</i><sub>ℓ</sub> ∈ [2,785; 58,001] mil curtidas (observados: [1,80; 57,00] mil)</li>
+        </ol>
+      </div>
+      <div class="s12-col s12-right" data-e="fade">
+        <p class="label">Bloco 2 — Fronteiras formais de leitura em <i>n</i> = 29</p>
+        <div class="s12-b"><p class="s12-k">Composição amostral <span class="muted">(visto nessa disciplina)</span></p><p>manutenção obrigatória de <code>#3 RX</code> e <code>#5 Jaspion</code> (observações legítimas da população com Covratio &gt; 1)</p></div>
+        <div class="s12-b"><p class="s12-k">Domínio observado <span class="muted">(visto nessa disciplina)</span></p><p>validade restrita à região amostral (Views ∈ [29.358; 3.029.958], Comments ∈ [148; 7.165]), sem extrapolação literal de <span class="gk">β̂</span><sub>1</sub> em (0, 0)</p></div>
+        <div class="s12-b"><p class="s12-k">Delineamento observacional <span class="muted">(visto nessa disciplina)</span></p><p>interpretação estritamente associativa mantendo a outra variável fixa, sem afirmação de causalidade</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot" id="foot">EST074 · Exam 04 · <i style="text-transform:none">Likes</i> nos videoclipes tokusatsu de Ricardo Cruz</div>
+  <div class="num" id="num" aria-live="polite"><b>01</b> / 12</div>
+  <div id="flash"></div>
+  <div id="sweep"><div class="band"></div></div>
+</div></div>
+
+<nav id="ctrl" aria-label="Navegação">
+  <button id="b-prev" aria-label="Slide anterior">◀</button>
+  <button id="b-next" aria-label="Próximo slide">▶</button>
+  <button id="b-full" aria-label="Tela cheia">TELA CHEIA</button>
+  <button id="b-remote" aria-label="Controle pelo celular (QR Code)">CELULAR</button>
+  <span id="link-dot" title="Celular desconectado"></span>
+</nav>
+
+<div id="qrbox" role="dialog" aria-modal="true" aria-label="Controle pelo celular">
+  <div class="card">
+    <h2>Controle pelo celular</h2>
+    <div id="qr" aria-label="QR Code do controle remoto"></div>
+    <p class="status" id="qr-status">Gerando conexão…</p>
+    <p id="qr-url"></p>
+    <p>Esc ou clique fora para fechar</p>
+  </div>
+</div>
+
+<main id="remote" aria-label="Controle remoto">
+  <div class="rtop"><span class="rnum" id="r-num">—</span><span class="rmeta" id="r-meta"></span></div>
+  <div class="rstatus" id="r-status">Conectando ao apresentador…</div>
+  <div class="rnav"><button class="rbtn" id="r-prev">◀ Voltar</button><button class="rbtn next" id="r-next">Avançar ▶</button></div>
+  <div class="rnotes" id="r-notes"></div>
+</main>
+
+<script src="data.js"></script>
+<script src="notes.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
