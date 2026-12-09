@@ -139,13 +139,9 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
   - *Gráfico de barras de $|t_c|$ das 13 colunas regressoras (linha crítica $t(0,975;\; 15) = 2,1314$, visto nessa disciplina):*
     - **Acima do corte (`rejeito H0`):** `Views` ($|t_c| = 10,063$; $p = 4,60 \times 10^{-8}$) e `Comments` ($|t_c| = 6,818$; $p = 5,81 \times 10^{-6}$)
     - **Abaixo do corte (`não rejeito H0`):** demais 11 colunas (`Length` $2,022$; `Broad:Band` $1,933$; `Year` $1,184$; `Studio:Yes` $1,148$; `Singers` $0,991$; demais entre $0,250$ e $0,868$)
-  - *Testes $F$ parciais por SQ Extra nos blocos qualitativos (visto nessa disciplina):*
-    - `Category` ($3$ g.l.): $F_c = 0,3225 < 3,2874$ ($p = 0,8091$) $\to$ **não rejeito $H_0$**
-    - `Broadcast` ($2$ g.l.): $F_c = 1,8834 < 3,6823$ ($p = 0,1863$) $\to$ **não rejeito $H_0$**
 - **Na fala:**
   - Explicar que, sob a suposição $\boldsymbol{\varepsilon} \sim \mathcal{N}_n(\mathbf{0}, \sigma^2 \mathbf{I}_n)$ com $n = 29$, priorizam-se as distribuições $F$ e $t$ exatas com $\text{QMRes}$ não viciado, descartando os testes qui-quadrado assintóticos ($S_1$ a $S_4$).
-  - Destacar por que `Category` e `Broadcast` precisam ser testadas em bloco via Soma de Quadrados Extra (para avaliar conjuntamente suas $k - 1$ *dummies*).
-  - Pontuar que, apesar de 8 das 10 preditoras resultarem em `não rejeito H0`, não se deve excluí-las todas de uma só vez, pois a remoção de uma variável altera os erros-padrão das remanescentes.
+  - Pontuar que, apesar de 11 das 13 colunas resultarem em `não rejeito H0`, não se deve excluí-las todas de uma só vez, pois a remoção de uma variável altera os erros-padrão das remanescentes.
 - **Conexão:** A presença de múltiplos termos não significativos conduz à seleção sequencial e à validação formal do modelo reduzido.
 
 ---

@@ -94,12 +94,11 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 
 ## Slide 6 — Significância global na ANOVA ($F_c = 203,52$), mas efeito parcial restrito a *Views* e *Comments*
 
-- **Representação escolhida:** Gráfico de barras horizontais de $|t_c|$ das 13 colunas regressoras como visual dominante — mesma linguagem gráfica dos Slides 4–5 —, com linha crítica em $t(0,975;\; 15) = 2,1314$, precedido por uma frase-manchete da ANOVA global e seguido de um quadro de 2 linhas dos testes $F$ parciais em bloco.
+- **Representação escolhida:** Gráfico de barras horizontais de $|t_c|$ das 13 colunas regressoras como visual dominante — mesma linguagem gráfica dos Slides 4–5 —, com linha crítica em $t(0,975;\; 15) = 2,1314$, precedido por uma frase-manchete da ANOVA global.
 - **O que mostrar:**
   - **$|t_c|$:** 13 barras ordenadas; apenas `Views` ($|t_c| = 10,063$; $p = 4,60 \times 10^{-8}$) e `Comments` ($|t_c| = 6,818$; $p = 5,81 \times 10^{-6}$) atravessam a linha crítica, em cor de destaque e marcadas `rejeito H0`; as 11 demais em tom neutro, marcadas em grupo `não rejeito H0`, com rótulos apenas nos valores aprovados (`Length` $2,022$; `Broad:Band` $1,933$; `Year` $1,184$; `Studio:Yes` $1,148$; `Singers` $0,991$) e a nota `demais entre 0,250 e 0,868`.
   - **Manchete da ANOVA:** $H_0: \beta_2 = \dots = \beta_{14} = 0$ | $F_c = 203,52 > F(0,95;\; 13,\; 15) = 2,4481$ ($p = 2,04 \times 10^{-14} < 0,05$) $\to$ **rejeito $H_0$**.
-  - **Quadro dos blocos (SQ Extra):** `Category` (3 g.l.) $F_c = 0,3225 < 3,2874$ ($p = 0,8091$) e `Broadcast` (2 g.l.) $F_c = 1,8834 < 3,6823$ ($p = 0,1863$) $\to$ **não rejeito $H_0$**.
-- **Por que funciona:** O contraste da mensagem vira um fato visual único — o teste global rejeita, mas só 2 de 13 barras cruzam a linha crítica —, reforçado pela continuidade com o gráfico de VIFs dos slides anteriores; ANOVA e blocos ficam como evidência exata de apoio, sem competir com o gráfico.
+- **Por que funciona:** O contraste da mensagem vira um fato visual único — o teste global rejeita, mas só 2 de 13 barras cruzam a linha crítica —, reforçado pela continuidade com o gráfico de VIFs dos slides anteriores; a ANOVA fica como evidência exata de apoio, sem competir com o gráfico.
 - **Texto preservado:** Todo o texto em tela aprovado na ficha do Slide 6 em `mensagens_slides_likes.Rmd`, sem acréscimos.
 - **Material:** Estatísticas verificadas em `etapa03_significancia_selecao.Rmd` (Tabelas 1–3); na implementação HTML, reutilizar o componente SVG de barras horizontais dos Slides 4–5 com eixo em $|t_c|$ (sem pendências de dados).
 
@@ -194,7 +193,7 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 | 3 | Gráfico de unidades (29 quadrados) com `#22` isolado | 3 dispersões rotuladas |
 | 4 | Barras de 13 VIFs com corte em 5 | Barras divergentes do autovetor de $\lambda_{13}$; faixa do ajuste |
 | 5 | Mesmo gráfico de VIFs do Slide 4, agora com 12 barras abaixo do corte | Quadro *Antes → Depois* |
-| 6 | Barras de $\lvert t_c \rvert$ com linha crítica | Manchete da ANOVA; quadro dos blocos |
+| 6 | Barras de $\lvert t_c \rvert$ com linha crítica | Manchete da ANOVA |
 | 7 | Trilha de 7 fichas *backward* | Tabela Completo vs. Reduzido; linha do $F$ conjunto |
 | 8 | Painel 2×2 de resíduos com `#5`/`#15` em cor fixa | Faixa-resumo das padronizações |
 | 9 | Tabela de influência com células sinalizadas | Regra de conduta; tabela de sensibilidade |

@@ -99,7 +99,7 @@ Na ANOVA global do modelo completo, [apontar para a ANOVA] temos $F_c = 203,52 >
 
 Mas olha o contraste nos testes $t$ parciais aqui no gráfico, [apontar para o gráfico de |t_c|] com linha crítica em 2,1314: só `Views` ($|t_c| = 10,063$) e `Comments` ($|t_c| = 6,818$) dão rejeito $H_0$. Todas as outras 11 colunas ficam abaixo do corte — não rejeito $H_0$.
 
-Pras qualitativas com vários níveis, aplicamos o teste $F$ parcial em bloco por Soma de Quadrados Extra, pra testar suas *dummies* juntas: `Category` ($p = 0,8091$) e `Broadcast` ($p = 0,1863$) ficam em não rejeito $H_0$. [pausa breve] Como não podemos remover essas 8 variáveis de uma só vez — pois cada saída altera os erros-padrão —, [passar slide] partimos pra seleção sequencial.
+[pausa breve] Como não podemos remover essas colunas de uma só vez — pois cada saída altera os erros-padrão —, [passar slide] partimos pra seleção sequencial.
 
 ---
 
