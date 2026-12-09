@@ -1,7 +1,7 @@
 ---
 title: "Especificação Visual dos Slides — Exam 04 (EST074)"
 subtitle: "Representações Visuais para a Apresentação sobre Likes nos Videoclipes Tokusatsu de Ricardo Cruz"
-author: "Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)"
+author: "Angelo dos Santos (202465601D) e Daniel Vieira (201965615D)"
 date: "`r format(Sys.Date(), '%d/%m/%Y')`"
 output:
   html_document:

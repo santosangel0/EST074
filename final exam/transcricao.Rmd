@@ -1,7 +1,7 @@
 ---
 title: "Transcrição Oral — Apresentação do Exam 04 (EST074)"
 subtitle: "Roteiro de Fala com Marcas de Oralidade para Ensaio e Controle de Tempo (16 minutos)"
-author: "Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)"
+author: "Angelo dos Santos (202465601D) e Daniel Vieira (201965615D)"
 date: "`r format(Sys.Date(), '%d/%m/%Y')`"
 output:
   html_document:

@@ -1,7 +1,7 @@
 ---
 title: "Mensagens e Conteúdo dos Slides — Exam 04 (EST074)"
 subtitle: "Modelo de Regressão Linear para Likes nos Videoclipes Tokusatsu de Ricardo Cruz"
-author: "Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)"
+author: "Angelo dos Santos (202465601D) e Daniel Vieira (201965615D)"
 date: "`r format(Sys.Date(), '%d/%m/%Y')`"
 output:
   html_document:
@@ -24,7 +24,7 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 - **Tempo estimado:** 1 min 15 s
 - **Mensagem central:** A aparente riqueza de 22 colunas esconde redundâncias algébricas e excesso de categorias que inviabilizariam o ajuste por mínimos quadrados em $n = 29$ sem uma triagem estrutural prévia.
 - **Na tela:**
-  - *Cabeçalho:* Regressão Linear para *Likes* em Videoclipes *Tokusatsu* (EST074 — Exam 04) | Angelo dos Santos (202465601D) e Daniel Camargo (201965615D)
+  - *Cabeçalho:* Regressão Linear para *Likes* em Videoclipes *Tokusatsu* (EST074 — Exam 04) | Angelo dos Santos (202465601D) e Daniel Vieira (201965615D)
   - *Título:* 22 colunas para $n = 29$: a triagem evita singularidade e perda de graus de liberdade
   - *Desfecho ($Y$):* `Likes` — curtidas em milhares ($n = 29$ vídeos, $0$ ausentes)
   - *4 filtros estruturais (11 colunas removidas):*

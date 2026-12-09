@@ -71,7 +71,6 @@
     document.getElementById("b-prev").disabled = i === 0;
     document.getElementById("b-next").disabled = i === N - 1;
     if (location.hash !== "#" + (i + 1)) history.replaceState(null, "", "#" + (i + 1));
-    renderHud();
     broadcast();
   }
 
@@ -165,35 +164,15 @@
     }).catch(() => {});
   }
 
-  /* ---------------- cronômetro de missão ---------------- */
+  /* ---------------- cronômetro (só no celular; o apresentador guarda o estado) ---------------- */
   const TKEY = "est074-timer";
   let tm = { base: 0, start: null };     // start = Date.now() enquanto corre; sobrevive a recarregar
   try { const v = JSON.parse(localStorage.getItem(TKEY)); if (v && typeof v.base === "number") tm = v; } catch (e) {}
   const running = () => tm.start != null;
   const elapsed = () => tm.base + (running() ? Date.now() - tm.start : 0);
-  const hud = document.getElementById("hud"), hudT = document.getElementById("hud-t"),
-        hudState = document.getElementById("hud-state"), hudPace = document.getElementById("hud-pace");
-  const segs = PLAN.map((hi, k) => {
-    const d = document.createElement("div"); d.className = "sg";
-    d.style.flexGrow = (hi - (k ? PLAN[k - 1] : 0)) / 1000; d.appendChild(document.createElement("i"));
-    document.getElementById("hud-seg").appendChild(d); return d;
-  });
-  function renderHud() {
-    const e = elapsed(), run = running(), active = run || e > 0, over = e > TOTAL, i = Math.max(cur, 0);
-    hud.className = (run ? "run" : active ? "pause" : "idle") + (over ? " over" : "");
-    hudT.textContent = mmss(e);
-    hudState.textContent = over ? "tempo esgotado" : run ? "em curso" : active ? "pausado" : "em espera";
-    const p = paceOf(e, i, active); hudPace.textContent = p.txt; hudPace.className = "hud-pace " + p.k;
-    segs.forEach((g, k) => {
-      const lo = k ? PLAN[k - 1] : 0, hi = PLAN[k];
-      g.firstChild.style.width = Math.max(0, Math.min(1, (e - lo) / (hi - lo))) * 100 + "%";
-      g.classList.toggle("cur", k === i);
-    });
-  }
-  function timerSet(next) { tm = next; localStorage.setItem(TKEY, JSON.stringify(tm)); renderHud(); broadcast(); }
+  function timerSet(next) { tm = next; localStorage.setItem(TKEY, JSON.stringify(tm)); broadcast(); }
   const timerToggle = () => timerSet(running() ? { base: elapsed(), start: null } : { base: tm.base, start: Date.now() });
   const timerReset = () => timerSet({ base: 0, start: null });
-  setInterval(renderHud, 250); renderHud();
 
   /* ---------------- navegação ---------------- */
   const base = () => pending != null ? pending : (transitioning ? target : cur);
@@ -206,7 +185,6 @@
     else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
     else if (e.key === "Home") go(0); else if (e.key === "End") go(N - 1);
     else if (e.key === "f" || e.key === "F") toggleFull();
-    else if (e.key === "t" || e.key === "T") { if (e.shiftKey) timerReset(); else timerToggle(); }
   });
   stage.addEventListener("click", e => { if (!e.target.closest("button")) next(); });
   document.getElementById("b-next").addEventListener("click", e => { e.stopPropagation(); next(); });
